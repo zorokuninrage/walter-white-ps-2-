@@ -1,0 +1,8 @@
+{
+  "name": "Walter White 3D Cel Anime Lab",
+  "description": "An interactive 3D chemistry superlab workbench blending PBR 3D glassware and architecture with an authentic 2D 80s cel-animated Walter White character, colour models, CRT pass, and Gemini OVA scene director.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,3149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Walter White — 80s Cel Anime Lab Workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #090b10;
+      color: #e4e8f1;
+    }
+    .canvas-shell {
+      background: radial-gradient(circle at 50% 40%, #141926 0%, #07090e 100%);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(148, 163, 184, 0.14);
+    }
+    #stageCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      aspect-ratio: 16 / 9;
+      image-rendering: auto;
+    }
+    .pill-btn {
+      transition: all 140ms ease;
+    }
+    .pill-btn.active {
+      background: rgba(56, 232, 255, 0.16);
+      border-color: rgba(56, 232, 255, 0.7);
+      color: #b8f7ff;
+      box-shadow: 0 0 12px rgba(56, 232, 255, 0.18);
+    }
+    .toggle-chip {
+      transition: all 140ms ease;
+    }
+    .toggle-chip[data-on="true"] {
+      background: rgba(56, 232, 255, 0.14);
+      border-color: rgba(56, 232, 255, 0.55);
+      color: #c8f9ff;
+    }
+    .toggle-chip[data-on="false"] {
+      background: rgba(30, 41, 59, 0.45);
+      border-color: rgba(71, 85, 105, 0.45);
+      color: #94a3b8;
+    }
+    input[type="range"] {
+      accent-color: #38e8ff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur px-4 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/40 text-cyan-300 text-[11px] font-semibold tracking-wider uppercase">
+          80s Cel Anime
+        </span>
+        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100 truncate">
+          Walter White · Chemistry Lab Workbench
+        </h1>
+        <span id="fpsBadge" class="hidden md:inline-block text-[11px] font-mono text-slate-400 px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
+          24 fps BG · 12 fps Cel · 8 fps Beats
+        </span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="playPauseBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100">
+          Pause
+        </button>
+        <button id="glintBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200">
+          Lens Glint
+        </button>
+        <button id="glitchBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200">
+          VHS Track
+        </button>
+        <button id="exportBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">
+          Save PNG
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Stage + Collapsible Controls -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-5 py-4 flex flex-col gap-4">
+    <!-- 16:9 80s Cel Canvas Stage -->
+    <section class="canvas-shell rounded-xl overflow-hidden relative">
+      <canvas id="stageCanvas" width="1280" height="720"></canvas>
+      <div id="toastMsg" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute top-3 right-3 px-3 py-1.5 rounded-md bg-slate-950/90 border border-cyan-400/40 text-cyan-200 text-xs font-medium">
+        Frame exported
+      </div>
+    </section>
+
+    <!-- Workbench Controls Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <!-- Column 1: Colour Model (色指定) & Expression -->
+      <div class="rounded-xl bg-slate-900/75 border border-slate-800/90 p-3.5 flex flex-col gap-3">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Colour Model (色指定)</span>
+            <span id="paletteNameLabel" class="text-[11px] text-cyan-300 font-medium">Superlab Night</span>
+          </div>
+          <div id="paletteButtons" class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-palette="night" class="pill-btn active px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Superlab Night</button>
+            <button type="button" data-palette="fluorescent" class="pill-btn px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Fluorescent Haze</button>
+            <button type="button" data-palette="dusk" class="pill-btn px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Desert Dusk</button>
+            <button type="button" data-palette="reaction" class="pill-btn px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Reaction Peak</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Walter's Expression</span>
+            <span id="exprNameLabel" class="text-[11px] text-amber-300 font-medium">Speaking (8 fps)</span>
+          </div>
+          <div id="exprButtons" class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-expr="calculating" class="pill-btn px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Calculating</button>
+            <button type="button" data-expr="heisenberg" class="pill-btn px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Heisenberg Glare</button>
+            <button type="button" data-expr="smirk" class="pill-btn px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Subtle Smirk</button>
+            <button type="button" data-expr="speaking" class="pill-btn active px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Speaking (8 fps)</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Hands on Bench</span>
+            <span id="gestureNameLabel" class="text-[11px] text-cyan-300 font-medium">Steady on Bench</span>
+          </div>
+          <div id="gestureButtons" class="grid grid-cols-2 gap-1.5">
+            <button type="button" data-gesture="rest" class="pill-btn active px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Steady on Bench</button>
+            <button type="button" data-gesture="tap" class="pill-btn px-2.5 py-1.5 rounded-lg border border-slate-700/80 bg-slate-950/70 text-xs font-medium text-slate-200">Subtle Table Tap</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 2: Four-Layer 80s Cel Pipeline Toggles -->
+      <div class="rounded-xl bg-slate-900/75 border border-slate-800/90 p-3.5 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">4-Layer Cel Pipeline</span>
+          <span class="text-[11px] text-slate-500">Toggle layers to inspect</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="toggleBg" type="button" data-on="true" class="toggle-chip px-2.5 py-1.5 rounded-lg border text-xs font-medium text-left">1. Painted Lab BG</button>
+          <button id="toggleBloom" type="button" data-on="true" class="toggle-chip px-2.5 py-1.5 rounded-lg border text-xs font-medium text-left">2. Backlit Bloom</button>
+          <button id="toggleCrt" type="button" data-on="true" class="toggle-chip px-2.5 py-1.5 rounded-lg border text-xs font-medium text-left">3. VHS / CRT Pass</button>
+          <button id="toggleSub" type="button" data-on="true" class="toggle-chip px-2.5 py-1.5 rounded-lg border text-xs font-medium text-left">4. OVA Subtitles</button>
+          <button id="toggleVapor" type="button" data-on="true" class="toggle-chip px-2.5 py-1.5 rounded-lg border text-xs font-medium text-left">Chemical Vapor</button>
+          <button id="toggleStep" type="button" data-on="true" class="toggle-chip px-2.5 py-1.5 rounded-lg border text-xs font-medium text-left">12/8 fps Stepping</button>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-1">
+          <label class="flex flex-col gap-1">
+            <span class="flex justify-between text-[11px] text-slate-400">
+              <span>CRT Scanlines</span>
+              <span id="crtStrengthVal" class="font-mono text-slate-300">65%</span>
+            </span>
+            <input id="crtSlider" type="range" min="0" max="100" value="65" class="w-full h-1.5" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="flex justify-between text-[11px] text-slate-400">
+              <span>Chemical Glow</span>
+              <span id="glowStrengthVal" class="font-mono text-slate-300">80%</span>
+            </span>
+            <input id="glowSlider" type="range" min="0" max="120" value="80" class="w-full h-1.5" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Column 3: OVA Subtitle & Quick Scene Notes -->
+      <div class="rounded-xl bg-slate-900/75 border border-slate-800/90 p-3.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">OVA VHS Subtitle</span>
+          <button id="cycleQuoteBtn" type="button" class="text-[11px] text-cyan-300 hover:text-cyan-200 font-medium">Next Line ↻</button>
+        </div>
+        <input
+          id="subtitleInput"
+          type="text"
+          value="Chemistry is the study of change... look closely."
+          class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700/90 text-xs text-amber-100 focus:outline-none focus:border-cyan-400"
+          placeholder="Type an 80s OVA subtitle line..."
+        />
+        <div class="flex flex-wrap gap-1.5 pt-0.5">
+          <button type="button" data-quote="Chemistry is the study of change... look closely." class="quote-chip px-2 py-1 rounded bg-slate-950/80 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300">Study of change</button>
+          <button type="button" data-quote="99.1 percent pure. Not a single impurity." class="quote-chip px-2 py-1 rounded bg-slate-950/80 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300">99.1% pure</button>
+          <button type="button" data-quote="Respect the chemistry, and it obeys." class="quote-chip px-2 py-1 rounded bg-slate-950/80 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300">Respect the chemistry</button>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed mt-auto">
+          Modular canvas layers: <code class="text-cyan-300/90">PAL</code>, <code class="text-cyan-300/90">BG</code>, <code class="text-cyan-300/90">WALTER</code>, <code class="text-cyan-300/90">LAB_PROPS</code>, <code class="text-cyan-300/90">FX</code>, <code class="text-cyan-300/90">POST</code> — ready to expand with new outfits, props, or camera shots.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const W = 1280;
+      const H = 720;
+
+      // =========================================================================
+      // 1. STATE & CONFIGURATION
+      // =========================================================================
+      const state = {
+        paletteKey: 'night',
+        expression: 'speaking',
+        gestureMode: 'rest',
+        playing: true,
+        layers: {
+          bg: true,
+          bloom: true,
+          crt: true,
+          sub: true,
+          vapor: true,
+          step: true
+        },
+        crtStrength: 0.65,
+        glowStrength: 0.80,
+        subtitle: 'Chemistry is the study of change... look closely.',
+        time: 0,
+        glintTimer: 0,
+        glintCooldown: 3.4,
+        glitchTimer: 0,
+        blinkTimer: 0,
+        nextBlink: 2.6
+      };
+
+      const QUOTES = [
+        'Chemistry is the study of change... look closely.',
+        '99.1 percent pure. Not a single impurity.',
+        'Respect the chemistry, and it obeys.',
+        'Every reaction leaves a trace on the glass.',
+        'Say my name.'
+      ];
+      let quoteIdx = 0;
+
+      // =========================================================================
+      // 2. PAL: COLOUR MODELS (色指定) — Per STYLE.md §3
+      //    Each lighting set defines its own skin, shadow, outline, and rim!
+      // =========================================================================
+      const PALETTES = {
+        night: {
+          name: 'Superlab Night',
+          bgTop: '#0b1020',
+          bgMid: '#152038',
+          bgLow: '#0e1628',
+          tileLine: 'rgba(108, 148, 198, 0.09)',
+          lampCore: '#e8fbff',
+          lampGlow: '#38e8ff',
+          ambientAccent: '#ffb248',
+          // Skin (independent per set so night tint never turns faces pink)
+          skinBase: '#d9a482',
+          skinShadow: '#9e674d',
+          skinDeep: '#6c4034',
+          skinHi: '#f3cfa9',
+          skinRim: '#4ceeff',
+          skinLine: '#4a2722',
+          // Goatee / brows
+          beardBase: '#6f3e25',
+          beardShadow: '#422015',
+          beardHi: '#9b5c37',
+          beardLine: '#2d140e',
+          // Black zip jacket (never pure black)
+          jacketBase: '#1e2431',
+          jacketShadow: '#111520',
+          jacketHi: '#343e52',
+          jacketRim: '#3ce6ff',
+          jacketRimWarm: '#ffaa44',
+          jacketLine: '#0c0f18',
+          zipperGold: '#c9a054',
+          zipperHi: '#f6dc9c',
+          // Pinstriped dark shirt
+          shirtBase: '#252c3b',
+          shirtShadow: '#161b26',
+          shirtStripe: 'rgba(130, 155, 195, 0.22)',
+          undershirt: '#313847',
+          // Glasses
+          frameMetal: '#bfa472',
+          frameDark: '#5b4a2f',
+          lensTint: 'rgba(130, 225, 255, 0.10)',
+          // Table
+          tableTop: '#181e2c',
+          tableFront: '#0f141e',
+          tableEdge: '#2c3850',
+          // Glassware outline
+          glassLine: '#143344',
+          glassRim: '#d9fbff',
+          // Halation tint
+          halation: 'rgba(255, 105, 55, 0.14)'
+        },
+        fluorescent: {
+          name: 'Fluorescent Haze',
+          bgTop: '#0c181a',
+          bgMid: '#172e30',
+          bgLow: '#0f1f22',
+          tileLine: 'rgba(120, 210, 195, 0.10)',
+          lampCore: '#f0fff8',
+          lampGlow: '#78ffd6',
+          ambientAccent: '#5ae6ff',
+          skinBase: '#d4a685',
+          skinShadow: '#8f6954',
+          skinDeep: '#5b4137',
+          skinHi: '#efd3b3',
+          skinRim: '#84ffdf',
+          skinLine: '#442b24',
+          beardBase: '#673d26',
+          beardShadow: '#3c2115',
+          beardHi: '#8f5838',
+          beardLine: '#29150d',
+          jacketBase: '#1d262b',
+          jacketShadow: '#11181c',
+          jacketHi: '#33424a',
+          jacketRim: '#75ffda',
+          jacketRimWarm: '#8eeeff',
+          jacketLine: '#0b1114',
+          zipperGold: '#bfa162',
+          zipperHi: '#f0dfa8',
+          shirtBase: '#233036',
+          shirtShadow: '#141e22',
+          shirtStripe: 'rgba(145, 210, 200, 0.20)',
+          undershirt: '#2f3d42',
+          frameMetal: '#b7b08e',
+          frameDark: '#524f3c',
+          lensTint: 'rgba(150, 255, 225, 0.11)',
+          tableTop: '#162126',
+          tableFront: '#0d1519',
+          tableEdge: '#2a4148',
+          glassLine: '#153a3d',
+          glassRim: '#e0fff6',
+          halation: 'rgba(120, 255, 180, 0.10)'
+        },
+        dusk: {
+          name: 'Desert Dusk',
+          bgTop: '#1d1226',
+          bgMid: '#3a2232',
+          bgLow: '#231626',
+          tileLine: 'rgba(255, 180, 115, 0.09)',
+          lampCore: '#fff3d6',
+          lampGlow: '#ff9b42',
+          ambientAccent: '#ff6f59',
+          skinBase: '#e3a67c',
+          skinShadow: '#a66249',
+          skinDeep: '#6a3836',
+          skinHi: '#ffdbb2',
+          skinRim: '#ffb85c',
+          skinLine: '#4e2423',
+          beardBase: '#783c20',
+          beardShadow: '#492014',
+          beardHi: '#ad5e35',
+          beardLine: '#31130e',
+          jacketBase: '#261f2b',
+          jacketShadow: '#15101b',
+          jacketHi: '#3f3245',
+          jacketRim: '#ffad4c',
+          jacketRimWarm: '#ff7b54',
+          jacketLine: '#100c14',
+          zipperGold: '#dfa84e',
+          zipperHi: '#ffe6a8',
+          shirtBase: '#2d2433',
+          shirtShadow: '#1b1421',
+          shirtStripe: 'rgba(220, 165, 145, 0.20)',
+          undershirt: '#3c3040',
+          frameMetal: '#d9b166',
+          frameDark: '#694a28',
+          lensTint: 'rgba(255, 195, 120, 0.11)',
+          tableTop: '#211926',
+          tableFront: '#140f19',
+          tableEdge: '#433147',
+          glassLine: '#2b243c',
+          glassRim: '#ffe9c4',
+          halation: 'rgba(255, 95, 50, 0.18)'
+        },
+        reaction: {
+          name: 'Reaction Peak',
+          bgTop: '#060c1c',
+          bgMid: '#0d2240',
+          bgLow: '#07152b',
+          tileLine: 'rgba(56, 232, 255, 0.13)',
+          lampCore: '#e8feff',
+          lampGlow: '#00e5ff',
+          ambientAccent: '#00ffd5',
+          skinBase: '#cfa082',
+          skinShadow: '#85584c',
+          skinDeep: '#4c3038',
+          skinHi: '#f4d6b8',
+          skinRim: '#2bf2ff',
+          skinLine: '#3a2026',
+          beardBase: '#653823',
+          beardShadow: '#371b16',
+          beardHi: '#8f5233',
+          beardLine: '#24100d',
+          jacketBase: '#182133',
+          jacketShadow: '#0d1321',
+          jacketHi: '#2d405e',
+          jacketRim: '#22f0ff',
+          jacketRimWarm: '#4dffdf',
+          jacketLine: '#080d17',
+          zipperGold: '#c8a55a',
+          zipperHi: '#fff0b8',
+          shirtBase: '#1d273b',
+          shirtShadow: '#111826',
+          shirtStripe: 'rgba(90, 210, 255, 0.24)',
+          undershirt: '#27344a',
+          frameMetal: '#b5c2cc',
+          frameDark: '#475666',
+          lensTint: 'rgba(40, 235, 255, 0.16)',
+          tableTop: '#121b2b',
+          tableFront: '#0a101b',
+          tableEdge: '#234263',
+          glassLine: '#0d374d',
+          glassRim: '#ccfdff',
+          halation: 'rgba(255, 110, 65, 0.16)'
+        }
+      };
+
+      // =========================================================================
+      // 3. CANVAS BUFFERS (4-Layer Pipeline)
+      // =========================================================================
+      const stageCanvas = document.getElementById('stageCanvas');
+      const stageCtx = stageCanvas.getContext('2d');
+
+      function makeBuffer(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return { canvas: c, ctx: c.getContext('2d') };
+      }
+
+      const bgPlate = makeBuffer(W, H);       // Painted airbrushed lab background
+      const bgEmissive = makeBuffer(W, H);    // Background emissive light sources
+      const sceneBuf = makeBuffer(W, H);      // Composited colour frame (BG + Cel)
+      const emissiveBuf = makeBuffer(W, H);   // Frame emissive (BG + Chemicals - Cel silhouette)
+      const bloomSmall = makeBuffer(W / 4, H / 4);
+      const bloomWide = makeBuffer(W / 8, H / 8);
+      const crtTemp = makeBuffer(W, H);       // For VHS chroma shift pass
+      const scanlinePatternBuf = makeBuffer(4, 3);
+
+      // Build deterministic 3px CRT scanline tile (STYLE.md §2 & DEMO.md)
+      (function buildScanlineTile() {
+        const c = scanlinePatternBuf.ctx;
+        c.clearRect(0, 0, 4, 3);
+        c.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        c.fillRect(0, 0, 4, 1);
+        c.fillStyle = 'rgba(255, 255, 255, 0.03)';
+        c.fillRect(0, 1, 4, 1);
+        // Subtle RGB aperture grille hint
+        c.fillStyle = 'rgba(255, 60, 60, 0.04)';
+        c.fillRect(0, 0, 1, 3);
+        c.fillStyle = 'rgba(60, 255, 100, 0.04)';
+        c.fillRect(1, 0, 1, 3);
+        c.fillStyle = 'rgba(70, 130, 255, 0.04)';
+        c.fillRect(2, 0, 1, 3);
+      })();
+      const scanlinePattern = stageCtx.createPattern(scanlinePatternBuf.canvas, 'repeat');
+
+      // =========================================================================
+      // 4. CEL HELPERS (Flat fill + hard shadow + hard highlight + colored ink)
+      // =========================================================================
+      function drawCelShape(ctx, pathFn, opts) {
+        const {
+          fill,
+          shadow,
+          highlight,
+          rim,
+          line,
+          lineWidth = 2.4,
+          shadowDx = -8,
+          shadowDy = -5,
+          hiDx = 7,
+          hiDy = 5,
+          rimDx = 3.5,
+          rimDy = 1.5
+        } = opts;
+
+        // 1. Base flat fill
+        ctx.save();
+        ctx.beginPath();
+        pathFn(ctx);
+        ctx.fillStyle = fill;
+        ctx.fill();
+
+        // Clip inside shape for hard cel planes (even-odd auto-crescent per STYLE.md §2)
+        ctx.clip();
+
+        if (shadow) {
+          ctx.beginPath();
+          ctx.rect(-200, -200, W + 400, H + 400);
+          ctx.save();
+          ctx.translate(shadowDx, shadowDy);
+          pathFn(ctx);
+          ctx.restore();
+          ctx.fillStyle = shadow;
+          ctx.fill('evenodd');
+        }
+
+        if (highlight) {
+          ctx.beginPath();
+          ctx.rect(-200, -200, W + 400, H + 400);
+          ctx.save();
+          ctx.translate(hiDx, hiDy);
+          pathFn(ctx);
+          ctx.restore();
+          ctx.fillStyle = highlight;
+          ctx.fill('evenodd');
+        }
+
+        if (rim) {
+          ctx.beginPath();
+          ctx.rect(-200, -200, W + 400, H + 400);
+          ctx.save();
+          ctx.translate(rimDx, rimDy);
+          pathFn(ctx);
+          ctx.restore();
+          ctx.fillStyle = rim;
+          ctx.fill('evenodd');
+        }
+        ctx.restore();
+
+        // Colored cel outline (never pure black)
+        if (line && lineWidth > 0) {
+          ctx.save();
+          ctx.beginPath();
+          pathFn(ctx);
+          ctx.strokeStyle = line;
+          ctx.lineWidth = lineWidth;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // 5. BG: PAINTED CHEMISTRY LAB PLATE + EMISSIVE PLATE (Painted once per set)
+      // =========================================================================
+      function paintLabBackground(pal) {
+        const ctx = bgPlate.ctx;
+        const em = bgEmissive.ctx;
+        ctx.clearRect(0, 0, W, H);
+        em.clearRect(0, 0, W, H);
+
+        // Airbrushed wall gradient
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, 520);
+        wallGrad.addColorStop(0, pal.bgTop);
+        wallGrad.addColorStop(0.55, pal.bgMid);
+        wallGrad.addColorStop(1, pal.bgLow);
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Soft airbrushed pool of light behind Walter (creates figure-ground separation!)
+        const aura = ctx.createRadialGradient(640, 290, 40, 640, 310, 480);
+        aura.addColorStop(0, pal.lampGlow + '36');
+        aura.addColorStop(0.5, pal.lampGlow + '14');
+        aura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, W, 560);
+
+        // Subtle ceramic lab wall tiles
+        ctx.strokeStyle = pal.tileLine;
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= W; x += 64) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, 515);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= 515; y += 44) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+        }
+
+        // Industrial overhead stainless steel ventilation duct & pipes
+        const ductGrad = ctx.createLinearGradient(0, 0, 0, 74);
+        ductGrad.addColorStop(0, '#0a0f1a');
+        ductGrad.addColorStop(0.5, '#243146');
+        ductGrad.addColorStop(1, '#101724');
+        ctx.fillStyle = ductGrad;
+        ctx.fillRect(0, 0, W, 56);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillRect(0, 48, W, 3);
+
+        // Copper / steel horizontal pipes along upper wall
+        const pipeYs = [78, 102];
+        pipeYs.forEach((py, i) => {
+          const pg = ctx.createLinearGradient(0, py - 6, 0, py + 7);
+          pg.addColorStop(0, '#111824');
+          pg.addColorStop(0.4, i === 0 ? '#4d6078' : '#7a5943');
+          pg.addColorStop(1, '#0c111a');
+          ctx.fillStyle = pg;
+          ctx.fillRect(0, py - 6, W, 12);
+          // Pipe flange joints
+          for (let fx = 140; fx < W; fx += 280) {
+            ctx.fillStyle = '#253244';
+            ctx.fillRect(fx, py - 9, 10, 18);
+          }
+        });
+
+        // Left background: Stainless Steel Lab Reagent Shelving & Fume Hood Cabinet
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 15, 25, 0.72)';
+        ctx.fillRect(36, 130, 320, 385);
+        ctx.strokeStyle = 'rgba(130, 165, 210, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(36, 130, 320, 385);
+
+        // Shelves & painted reagent bottles (soft airbrushed BG, no sharp cel outlines)
+        const shelfYs = [220, 315, 410];
+        const bottleColors = ['#8c4b20', '#1d5e7a', '#266b4e', '#6e325c', '#996a26', '#264b80'];
+        shelfYs.forEach((sy, sIdx) => {
+          ctx.fillStyle = '#28364a';
+          ctx.fillRect(42, sy, 308, 8);
+          ctx.fillStyle = 'rgba(255,255,255,0.12)';
+          ctx.fillRect(42, sy, 308, 2);
+
+          for (let b = 0; b < 6; b++) {
+            const bx = 58 + b * 48 + (sIdx % 2) * 8;
+            const bh = 36 + ((b * 17 + sIdx * 11) % 24);
+            const bw = 22 + ((b * 7) % 10);
+            const col = bottleColors[(b + sIdx * 2) % bottleColors.length];
+            ctx.fillStyle = col;
+            ctx.globalAlpha = 0.72;
+            ctx.fillRect(bx, sy - bh, bw, bh);
+            ctx.fillRect(bx + bw * 0.25, sy - bh - 10, bw * 0.5, 10);
+            // Soft label
+            ctx.fillStyle = 'rgba(240, 232, 210, 0.45)';
+            ctx.fillRect(bx + 3, sy - bh * 0.65, bw - 6, bh * 0.34);
+            // Soft glass glint
+            ctx.fillStyle = 'rgba(255,255,255,0.22)';
+            ctx.fillRect(bx + 3, sy - bh + 3, 3, bh - 6);
+            ctx.globalAlpha = 1;
+          }
+        });
+
+        // Glowing fume hood status indicator LED (on both BG & Emissive)
+        ctx.fillStyle = '#38ff9c';
+        ctx.beginPath();
+        ctx.arc(334, 152, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        em.fillStyle = '#38ff9c';
+        em.beginPath();
+        em.arc(334, 152, 6, 0, Math.PI * 2);
+        em.fill();
+        ctx.restore();
+
+        // Right background: Dark Chemistry Chalkboard / Glass Molecular Board
+        ctx.save();
+        ctx.fillStyle = 'rgba(13, 21, 30, 0.80)';
+        ctx.fillRect(910, 142, 336, 268);
+        ctx.strokeStyle = 'rgba(148, 175, 200, 0.25)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(910, 142, 336, 268);
+
+        // Chalk molecular diagrams (Benzene rings, reaction arrows, Br / Ba tiles)
+        ctx.strokeStyle = 'rgba(215, 235, 245, 0.26)';
+        ctx.fillStyle = 'rgba(215, 235, 245, 0.26)';
+        ctx.lineWidth = 1.6;
+        function drawHex(cx, cy, r) {
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3 - Math.PI / 6;
+            const px = cx + Math.cos(a) * r;
+            const py = cy + Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx, cy, r * 0.56, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        drawHex(968, 224, 28);
+        // Side chain
+        ctx.beginPath();
+        ctx.moveTo(993, 210);
+        ctx.lineTo(1022, 196);
+        ctx.lineTo(1046, 214);
+        ctx.lineTo(1078, 198);
+        ctx.stroke();
+
+        // Reaction arrow & second diagram
+        ctx.beginPath();
+        ctx.moveTo(1092, 224);
+        ctx.lineTo(1148, 224);
+        ctx.lineTo(1140, 218);
+        ctx.moveTo(1148, 224);
+        ctx.lineTo(1140, 230);
+        ctx.stroke();
+        drawHex(1188, 224, 24);
+
+        // Subtle periodic element boxes: Br (35) & Ba (56)
+        ctx.font = '600 18px Inter, sans-serif';
+        ctx.strokeRect(934, 294, 44, 44);
+        ctx.fillText('Br', 946, 323);
+        ctx.strokeRect(988, 322, 44, 44);
+        ctx.fillText('Ba', 1000, 351);
+
+        ctx.font = '500 13px monospace';
+        ctx.fillText('C10H15N  ·  ΔH < 0', 1056, 330);
+        ctx.fillText('pH 7.4 -> 99.1%', 1056, 354);
+        ctx.restore();
+
+        // Mid-back vertical stainless steel distillation tank (softly silhouetted behind right shoulder)
+        const tankGrad = ctx.createLinearGradient(835, 140, 895, 140);
+        tankGrad.addColorStop(0, '#101826');
+        tankGrad.addColorStop(0.35, '#2b3e57');
+        tankGrad.addColorStop(0.75, '#172335');
+        tankGrad.addColorStop(1, '#0b101a');
+        ctx.fillStyle = tankGrad;
+        ctx.fillRect(838, 130, 52, 370);
+        // Glowing liquid level gauge on tank
+        ctx.fillStyle = pal.lampGlow;
+        ctx.fillRect(858, 250, 8, 140);
+        em.fillStyle = pal.lampGlow;
+        em.fillRect(857, 248, 10, 144);
+
+        // Two overhead hanging fluorescent tube lamps (painted onto BG + Emissive for backlit bloom!)
+        const lamps = [
+          { x1: 185, x2: 495, y: 118 },
+          { x1: 785, x2: 1095, y: 118 }
+        ];
+        lamps.forEach((l) => {
+          // Suspension rods
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(l.x1 + 35, 56);
+          ctx.lineTo(l.x1 + 35, l.y - 6);
+          ctx.moveTo(l.x2 - 35, 56);
+          ctx.lineTo(l.x2 - 35, l.y - 6);
+          ctx.stroke();
+
+          // Metal hood
+          ctx.fillStyle = '#1b2434';
+          ctx.beginPath();
+          ctx.moveTo(l.x1 - 10, l.y - 8);
+          ctx.lineTo(l.x2 + 10, l.y - 8);
+          ctx.lineTo(l.x2 + 18, l.y + 4);
+          ctx.lineTo(l.x1 - 18, l.y + 4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Glowing tube
+          ctx.fillStyle = pal.lampCore;
+          ctx.fillRect(l.x1, l.y + 2, l.x2 - l.x1, 7);
+
+          // Emissive tube
+          em.fillStyle = pal.lampGlow;
+          em.fillRect(l.x1 - 6, l.y, l.x2 - l.x1 + 12, 11);
+          em.fillStyle = pal.lampCore;
+          em.fillRect(l.x1, l.y + 2, l.x2 - l.x1, 7);
+
+          // Soft downward volumetric light cone on BG
+          const cone = ctx.createLinearGradient(0, l.y + 8, 0, 480);
+          cone.addColorStop(0, pal.lampGlow + '26');
+          cone.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = cone;
+          ctx.beginPath();
+          ctx.moveTo(l.x1, l.y + 8);
+          ctx.lineTo(l.x2, l.y + 8);
+          ctx.lineTo(l.x2 + 80, 495);
+          ctx.lineTo(l.x1 - 80, 495);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        // Distant warm amber wall sconce / safety lamp on far left
+        ctx.fillStyle = pal.ambientAccent;
+        ctx.beginPath();
+        ctx.arc(92, 162, 7, 0, Math.PI * 2);
+        ctx.fill();
+        em.fillStyle = pal.ambientAccent;
+        em.beginPath();
+        em.arc(92, 162, 10, 0, Math.PI * 2);
+        em.fill();
+      }
+
+      // =========================================================================
+      // 6. LAB TABLE SURFACE (Perspective bench + reflections)
+      // =========================================================================
+      function drawLabTable(ctx, pal) {
+        // Bench top plane
+        const topGrad = ctx.createLinearGradient(0, 498, 0, 685);
+        topGrad.addColorStop(0, pal.tableTop);
+        topGrad.addColorStop(1, '#0d111a');
+        ctx.fillStyle = topGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 498);
+        ctx.lineTo(W, 498);
+        ctx.lineTo(W, H);
+        ctx.lineTo(0, H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Back edge bevel highlight
+        ctx.fillStyle = pal.tableEdge;
+        ctx.fillRect(0, 496, W, 5);
+        ctx.fillStyle = 'rgba(255,255,255,0.08)';
+        ctx.fillRect(0, 496, W, 1.5);
+
+        // Subtle chemical bench seam lines in perspective
+        ctx.strokeStyle = 'rgba(130, 170, 215, 0.08)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(310, 498);
+        ctx.lineTo(175, H);
+        ctx.moveTo(970, 498);
+        ctx.lineTo(1105, H);
+        ctx.stroke();
+
+        // Glossy colored reflections of the hero flasks on the dark epoxy bench
+        const refls = [
+          { x: 340, y: 632, rx: 64, ry: 18, col: 'rgba(46, 230, 255, 0.22)' },
+          { x: 438, y: 646, rx: 46, ry: 14, col: 'rgba(255, 184, 51, 0.18)' },
+          { x: 792, y: 652, rx: 52, ry: 15, col: 'rgba(0, 212, 255, 0.20)' },
+          { x: 902, y: 638, rx: 56, ry: 16, col: 'rgba(139, 92, 246, 0.20)' },
+          { x: 640, y: 645, rx: 48, ry: 12, col: 'rgba(56, 232, 255, 0.16)' }
+        ];
+        refls.forEach((r) => {
+          const g = ctx.createRadialGradient(r.x, r.y, 4, r.x, r.y, r.rx);
+          g.addColorStop(0, r.col);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.ellipse(r.x, r.y, r.rx, r.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // =========================================================================
+      // 7. WALTER WHITE — HIGH-DETAIL 80s SEINEN CEL CHARACTER
+      //    Based closely on reference image_44d964.png:
+      //    Bald head, glasses, reddish-brown goatee, black zip-up jacket with
+      //    gold zipper over dark pinstriped button-up shirt, seated at table
+      //    looking directly at us with detailed hands resting on the bench.
+      // =========================================================================
+      function drawWalter(ctx, emCtx, pal, celTime, beatTime) {
+        // Subtle 12 fps breathing motion
+        const breath = Math.sin(celTime * 1.65) * 1.8;
+        const headBob = Math.sin(celTime * 1.65 - 0.35) * 1.3;
+
+        // First stamp Walter's leaner silhouette in black onto the emissive canvas
+        // so background fluorescent lamps NEVER bleed through him (STYLE.md §2!)
+        function drawWalterSilhouette(targetCtx) {
+          targetCtx.save();
+          targetCtx.fillStyle = '#000000';
+          // Lean torso & naturally sloped shoulders
+          targetCtx.beginPath();
+          targetCtx.moveTo(476, 558);
+          targetCtx.quadraticCurveTo(472, 438, 498, 378);
+          targetCtx.quadraticCurveTo(532, 344, 594, 326);
+          targetCtx.lineTo(686, 326);
+          targetCtx.quadraticCurveTo(748, 344, 782, 378);
+          targetCtx.quadraticCurveTo(808, 438, 804, 558);
+          targetCtx.closePath();
+          targetCtx.fill();
+          // Head (compact realistic 1:2.8 head-to-shoulder proportion)
+          targetCtx.beginPath();
+          targetCtx.ellipse(640, 249 + headBob, 65, 84, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.restore();
+        }
+        drawWalterSilhouette(emCtx);
+
+        ctx.save();
+        ctx.translate(0, breath);
+
+        // ---------------------------------------------------------------------
+        // A. CHAIR BACKREST & AMBIENT SHADOW BEHIND WALTER
+        // ---------------------------------------------------------------------
+        ctx.fillStyle = 'rgba(4, 7, 14, 0.52)';
+        ctx.beginPath();
+        ctx.ellipse(640, 548, 200, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // ---------------------------------------------------------------------
+        // B. TORSO: SLIM DARK PINSTRIPED BUTTON-UP SHIRT (center panel)
+        // ---------------------------------------------------------------------
+        const shirtPath = (c) => {
+          c.moveTo(582, 330);
+          c.lineTo(698, 330);
+          c.lineTo(708, 535);
+          c.lineTo(572, 535);
+          c.closePath();
+        };
+        drawCelShape(ctx, shirtPath, {
+          fill: pal.shirtBase,
+          shadow: pal.shirtShadow,
+          line: pal.jacketLine,
+          lineWidth: 2,
+          shadowDx: -12,
+          shadowDy: -6
+        });
+
+        // Fine vertical pinstripes, placket, 4-hole buttons & collar points clipped to shirt
+        ctx.save();
+        ctx.beginPath();
+        shirtPath(ctx);
+        ctx.clip();
+
+        // Fine double-pinstripe weave
+        ctx.strokeStyle = pal.shirtStripe;
+        ctx.lineWidth = 1.25;
+        for (let sx = 574; sx <= 708; sx += 9) {
+          ctx.beginPath();
+          ctx.moveTo(sx, 330);
+          ctx.lineTo(sx + (sx - 640) * 0.035, 536);
+          ctx.stroke();
+        }
+
+        // Subtle vertical fabric fold shadows on shirt torso
+        ctx.fillStyle = 'rgba(8, 12, 20, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(604, 368);
+        ctx.lineTo(615, 535);
+        ctx.lineTo(598, 535);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(676, 368);
+        ctx.lineTo(682, 535);
+        ctx.lineTo(667, 535);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle left chest shirt pocket seam
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 1.3;
+        ctx.globalAlpha = 0.6;
+        ctx.strokeRect(658, 404, 34, 38);
+        ctx.globalAlpha = 1;
+
+        // Dark crew-neck undershirt peeking at throat
+        ctx.fillStyle = pal.undershirt;
+        ctx.beginPath();
+        ctx.moveTo(609, 324);
+        ctx.quadraticCurveTo(640, 360, 671, 324);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        // Undershirt ribbed collar edge
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(613, 332);
+        ctx.quadraticCurveTo(640, 355, 667, 332);
+        ctx.stroke();
+
+        // Shirt center placket & stitched edge lines
+        ctx.fillStyle = pal.shirtShadow;
+        ctx.fillRect(632, 352, 16, 182);
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(632, 352);
+        ctx.lineTo(632, 534);
+        ctx.moveTo(648, 352);
+        ctx.lineTo(648, 534);
+        ctx.stroke();
+
+        // Detailed buttons with thread cross-stitch & specular dot
+        const buttonYs = [370, 406, 442, 478, 514];
+        buttonYs.forEach((by) => {
+          ctx.fillStyle = '#141822';
+          ctx.beginPath();
+          ctx.arc(640, by, 4.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#586782';
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          // Tiny mother-of-pearl highlight + center thread dot
+          ctx.fillStyle = '#c8d6eb';
+          ctx.beginPath();
+          ctx.arc(638.7, by - 1.2, 1.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(639.3, by - 0.6, 1.4, 1.4);
+        });
+
+        // Shirt collar points tucked neatly under jacket collar
+        ctx.fillStyle = pal.shirtBase;
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(602, 326);
+        ctx.lineTo(629, 366);
+        ctx.lineTo(596, 362);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(678, 326);
+        ctx.lineTo(651, 366);
+        ctx.lineTo(684, 362);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // ---------------------------------------------------------------------
+        // C. LEAN, NATURAL-SLOPING BLACK HARRINGTON ZIP JACKET (image_44d964.png)
+        //    Proportionally realistic (~315px wide instead of bulky 450px!)
+        // ---------------------------------------------------------------------
+        // Left Jacket Front + Continuous Bent Sleeve down to Forearm/Wrist (no cut seam!)
+        const leftJacketPath = (c) => {
+          c.moveTo(593, 324);
+          c.lineTo(604, 535);
+          c.lineTo(526, 535);
+          c.lineTo(524, 548);
+          c.lineTo(482, 544);
+          // Rounded elbow bend transitioning smoothly up the outer arm
+          c.quadraticCurveTo(466, 540, 468, 502);
+          c.quadraticCurveTo(472, 436, 494, 382);
+          c.quadraticCurveTo(510, 356, 548, 342);
+          c.lineTo(576, 330);
+          c.closePath();
+        };
+        drawCelShape(ctx, leftJacketPath, {
+          fill: pal.jacketBase,
+          shadow: pal.jacketShadow,
+          highlight: pal.jacketHi,
+          rim: pal.jacketRim,
+          line: pal.jacketLine,
+          lineWidth: 2.5,
+          shadowDx: -14,
+          shadowDy: -9,
+          hiDx: 10,
+          hiDy: 7,
+          rimDx: 3.5,
+          rimDy: 2.5
+        });
+
+        // Right Jacket Front + Continuous Bent Sleeve down to Forearm/Wrist (no cut seam!)
+        const rightJacketPath = (c) => {
+          c.moveTo(687, 324);
+          c.lineTo(704, 330);
+          c.lineTo(732, 342);
+          c.quadraticCurveTo(770, 356, 786, 382);
+          c.quadraticCurveTo(808, 436, 812, 502);
+          c.quadraticCurveTo(814, 540, 798, 544);
+          c.lineTo(756, 548);
+          c.lineTo(754, 535);
+          c.lineTo(676, 535);
+          c.closePath();
+        };
+        drawCelShape(ctx, rightJacketPath, {
+          fill: pal.jacketBase,
+          shadow: pal.jacketShadow,
+          highlight: pal.jacketHi,
+          rim: pal.jacketRimWarm,
+          line: pal.jacketLine,
+          lineWidth: 2.5,
+          shadowDx: -16,
+          shadowDy: -8,
+          hiDx: -9,
+          hiDy: 7,
+          rimDx: -3.5,
+          rimDy: 2.5
+        });
+
+        // Detailed Jacket Tailoring: Armhole seams, sleeve folds, welt pockets, stitching
+        ctx.save();
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 2.0;
+        ctx.lineCap = 'round';
+        // Armhole / raglan shoulder seams
+        ctx.beginPath();
+        ctx.moveTo(542, 345);
+        ctx.quadraticCurveTo(542, 405, 532, 470);
+        ctx.moveTo(738, 345);
+        ctx.quadraticCurveTo(738, 405, 748, 470);
+        // Natural elbow & sleeve bunching folds
+        ctx.moveTo(492, 424);
+        ctx.quadraticCurveTo(516, 434, 532, 422);
+        ctx.moveTo(482, 466);
+        ctx.quadraticCurveTo(510, 478, 534, 466);
+        ctx.moveTo(480, 496);
+        ctx.quadraticCurveTo(506, 505, 528, 494);
+        ctx.moveTo(788, 424);
+        ctx.quadraticCurveTo(764, 434, 748, 422);
+        ctx.moveTo(798, 466);
+        ctx.quadraticCurveTo(770, 478, 746, 466);
+        ctx.moveTo(800, 496);
+        ctx.quadraticCurveTo(774, 505, 752, 494);
+        // Chest drapery creases & angled welt pocket slits
+        ctx.moveTo(552, 412);
+        ctx.quadraticCurveTo(574, 426, 598, 420);
+        ctx.moveTo(728, 412);
+        ctx.quadraticCurveTo(706, 426, 682, 420);
+        // Diagonal side welt pockets
+        ctx.moveTo(548, 468);
+        ctx.lineTo(568, 514);
+        ctx.moveTo(732, 468);
+        ctx.lineTo(712, 514);
+        ctx.stroke();
+
+        // Fine topstitching along pocket welts & shoulder yoke
+        ctx.strokeStyle = 'rgba(180, 200, 230, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(551, 467); ctx.lineTo(571, 513);
+        ctx.moveTo(729, 467); ctx.lineTo(709, 513);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Hard cel fold shadow wedges under armpits & elbows
+        ctx.fillStyle = pal.jacketShadow;
+        ctx.beginPath();
+        ctx.moveTo(532, 466);
+        ctx.lineTo(546, 512);
+        ctx.lineTo(520, 516);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(748, 466);
+        ctx.lineTo(734, 512);
+        ctx.lineTo(760, 516);
+        ctx.closePath();
+        ctx.fill();
+
+        // Jacket Turned-Down Pointed Collar Lapels (sleek, matching image_44d964.png)
+        const leftCollar = (c) => {
+          c.moveTo(593, 314);
+          c.lineTo(555, 352);
+          c.lineTo(584, 378);
+          c.lineTo(602, 342);
+          c.closePath();
+        };
+        drawCelShape(ctx, leftCollar, {
+          fill: pal.jacketHi,
+          shadow: pal.jacketBase,
+          rim: pal.jacketRim,
+          line: pal.jacketLine,
+          lineWidth: 2.2,
+          shadowDx: -5,
+          shadowDy: -5,
+          rimDx: 2.5,
+          rimDy: 2
+        });
+
+        const rightCollar = (c) => {
+          c.moveTo(687, 314);
+          c.lineTo(725, 352);
+          c.lineTo(696, 378);
+          c.lineTo(678, 342);
+          c.closePath();
+        };
+        drawCelShape(ctx, rightCollar, {
+          fill: pal.jacketHi,
+          shadow: pal.jacketBase,
+          rim: pal.jacketRimWarm,
+          line: pal.jacketLine,
+          lineWidth: 2.2,
+          shadowDx: 5,
+          shadowDy: -5,
+          rimDx: -2.5,
+          rimDy: 2
+        });
+
+        // Metallic Brass Zipper Tracks + Individual Teeth + Bottom Slider Pull!
+        function drawZipperEdge(x1, y1, x2, y2, hasSlider) {
+          // Dark zipper cloth tape
+          ctx.strokeStyle = pal.jacketLine;
+          ctx.lineWidth = 4.6;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          // Brass track
+          ctx.strokeStyle = pal.zipperGold;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          // Fine metallic teeth ticks
+          ctx.strokeStyle = pal.zipperHi;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([2, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (hasSlider) {
+            ctx.fillStyle = pal.zipperGold;
+            ctx.strokeStyle = pal.jacketLine;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(x2 - 4, y2 - 14, 8, 12, 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = pal.zipperHi;
+            ctx.fillRect(x2 - 1.5, y2 - 11, 3, 5);
+          }
+        }
+        drawZipperEdge(595, 346, 603, 530, true);
+        drawZipperEdge(685, 346, 677, 530, false);
+        ctx.restore();
+
+        // ---------------------------------------------------------------------
+        // D. NECK (Lean mature neck with sternocleidomastoid tendons & Adam's apple)
+        // ---------------------------------------------------------------------
+        const neckPath = (c) => {
+          c.moveTo(609, 298);
+          c.lineTo(671, 298);
+          c.lineTo(677, 342);
+          c.quadraticCurveTo(640, 360, 603, 342);
+          c.closePath();
+        };
+        drawCelShape(ctx, neckPath, {
+          fill: pal.skinBase,
+          shadow: pal.skinShadow,
+          line: pal.skinLine,
+          lineWidth: 2.1,
+          shadowDx: -11,
+          shadowDy: -4
+        });
+
+        ctx.save();
+        ctx.beginPath();
+        neckPath(ctx);
+        ctx.clip();
+        // Cast shadow from jaw/chin
+        ctx.fillStyle = pal.skinDeep;
+        ctx.beginPath();
+        ctx.ellipse(640, 302, 44, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Adam's apple highlight + sternocleidomastoid tendons
+        ctx.fillStyle = pal.skinHi;
+        ctx.beginPath();
+        ctx.ellipse(638, 330, 5, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = pal.skinLine;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.68;
+        ctx.beginPath();
+        ctx.moveTo(614, 312); ctx.lineTo(628, 348);
+        ctx.moveTo(666, 312); ctx.lineTo(652, 348);
+        // Subtle horizontal neck crease
+        ctx.moveTo(620, 326); ctx.quadraticCurveTo(640, 330, 660, 326);
+        ctx.stroke();
+        ctx.restore();
+
+        // ---------------------------------------------------------------------
+        // E. HEAD, CLOSE-CROPPED BUZZ HAIR STUBBLE & DETAILED FACE
+        // ---------------------------------------------------------------------
+        const lectureTilt = (state.expression === 'speaking')
+          ? Math.sin(celTime * 1.6) * 0.022
+          : 0;
+        const lectureNod = (state.expression === 'speaking')
+          ? Math.sin(beatTime * 3.8) * 1.6
+          : 0;
+        ctx.save();
+        ctx.translate(640, 328 + headBob - breath + lectureNod);
+        ctx.rotate(lectureTilt);
+        ctx.scale(0.85, 0.85);
+        ctx.translate(-640, -328);
+
+        // Ears (detailed helix, antihelix, tragus, lobe)
+        function drawEar(side) {
+          const sx = side;
+          const ex = 640 + sx * 66;
+          const ey = 236;
+          const earPath = (c) => {
+            c.moveTo(ex, ey - 22);
+            c.quadraticCurveTo(ex + sx * 18, ey - 25, ex + sx * 17, ey - 2);
+            c.quadraticCurveTo(ex + sx * 15, ey + 23, ex + sx * 3, ey + 27);
+            c.lineTo(ex - sx * 2, ey + 13);
+            c.closePath();
+          };
+          drawCelShape(ctx, earPath, {
+            fill: pal.skinBase,
+            shadow: pal.skinShadow,
+            rim: sx < 0 ? pal.skinRim : pal.jacketRimWarm,
+            line: pal.skinLine,
+            lineWidth: 2.0,
+            shadowDx: sx * -5,
+            shadowDy: -4,
+            rimDx: sx * -2.2,
+            rimDy: 0
+          });
+          // Inner ear cartilage anatomy
+          ctx.strokeStyle = pal.skinLine;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(ex + sx * 4, ey - 13);
+          ctx.quadraticCurveTo(ex + sx * 12, ey - 9, ex + sx * 9, ey + 10);
+          ctx.quadraticCurveTo(ex + sx * 6, ey + 16, ex + sx * 2, ey + 12);
+          // Tragus bump
+          ctx.moveTo(ex + sx * 2, ey - 2);
+          ctx.quadraticCurveTo(ex + sx * 6, ey + 2, ex + sx * 2, ey + 6);
+          ctx.stroke();
+        }
+        drawEar(-1);
+        drawEar(1);
+
+        // Cranium & Lean Jawline (sculpted cheekbones + firm chin, slightly narrower than before)
+        const headPath = (c) => {
+          c.moveTo(640, 128);
+          c.bezierCurveTo(684, 128, 709, 162, 707, 212);
+          c.bezierCurveTo(709, 236, 703, 258, 693, 282);
+          c.bezierCurveTo(683, 306, 664, 326, 640, 327);
+          c.bezierCurveTo(616, 326, 597, 306, 587, 282);
+          c.bezierCurveTo(577, 258, 571, 236, 573, 212);
+          c.bezierCurveTo(571, 162, 596, 128, 640, 128);
+          c.closePath();
+        };
+
+        drawCelShape(ctx, headPath, {
+          fill: pal.skinBase,
+          shadow: pal.skinShadow,
+          highlight: pal.skinHi,
+          rim: pal.skinRim,
+          line: pal.skinLine,
+          lineWidth: 2.4,
+          shadowDx: -19,
+          shadowDy: -10,
+          hiDx: 22,
+          hiDy: 22,
+          rimDx: 3.2,
+          rimDy: 2
+        });
+
+        // Clipped facial planes: SHORT BUZZ-CUT HAIR / TEMPLE STUBBLE + SEINEN SHADING
+        ctx.save();
+        ctx.beginPath();
+        headPath(ctx);
+        ctx.clip();
+
+        // 1. Short closely-cropped buzz-cut hair & sideburn fade (matching image_44d964.png!)
+        // Soft receding buzz-cut cap on upper-sides & crown
+        ctx.fillStyle = 'rgba(72, 52, 42, 0.24)';
+        ctx.beginPath();
+        ctx.moveTo(570, 224);
+        ctx.lineTo(570, 124);
+        ctx.lineTo(710, 124);
+        ctx.lineTo(710, 224);
+        // Receding hairline curve across forehead & temples
+        ctx.lineTo(701, 222);
+        ctx.quadraticCurveTo(697, 192, 690, 174);
+        ctx.quadraticCurveTo(676, 152, 640, 154);
+        ctx.quadraticCurveTo(604, 152, 590, 174);
+        ctx.quadraticCurveTo(583, 192, 579, 222);
+        ctx.closePath();
+        ctx.fill();
+
+        // Denser short cropped side hair & sideburns right above/in front of both ears
+        ctx.fillStyle = 'rgba(66, 46, 36, 0.42)';
+        // Left temple & sideburn
+        ctx.beginPath();
+        ctx.moveTo(568, 172);
+        ctx.quadraticCurveTo(582, 184, 583, 214);
+        ctx.lineTo(585, 240);
+        ctx.lineTo(577, 246);
+        ctx.lineTo(568, 232);
+        ctx.closePath();
+        ctx.fill();
+        // Right temple & sideburn
+        ctx.beginPath();
+        ctx.moveTo(712, 172);
+        ctx.quadraticCurveTo(698, 184, 697, 214);
+        ctx.lineTo(695, 240);
+        ctx.lineTo(703, 246);
+        ctx.lineTo(712, 232);
+        ctx.closePath();
+        ctx.fill();
+
+        // Deterministic fine buzz-cut hair stubble strokes & salt-and-pepper flecks
+        ctx.strokeStyle = 'rgba(56, 36, 26, 0.45)';
+        ctx.lineWidth = 1.1;
+        for (let i = 0; i < 48; i++) {
+          const ang = -Math.PI * 0.92 + (i / 47) * Math.PI * 0.84;
+          const rOuter = 66 + (i % 3) * 3;
+          const hx = 640 + Math.cos(ang) * rOuter;
+          const hy = 192 + Math.sin(ang) * 58;
+          if (hy < 164 || hx < 587 || hx > 693) {
+            ctx.beginPath();
+            ctx.moveTo(hx, hy);
+            ctx.lineTo(hx + Math.cos(ang) * 3.5, hy + Math.sin(ang) * 3.5);
+            ctx.stroke();
+          }
+        }
+        // Fine sideburn hatch marks
+        for (let sy = 212; sy <= 242; sy += 4) {
+          ctx.beginPath();
+          ctx.moveTo(574, sy); ctx.lineTo(581, sy + 2);
+          ctx.moveTo(706, sy); ctx.lineTo(699, sy + 2);
+          ctx.stroke();
+        }
+        // Faint jawline 5-o'clock stubble dots
+        ctx.fillStyle = 'rgba(66, 38, 28, 0.28)';
+        for (let j = 0; j < 26; j++) {
+          const t = j / 25;
+          const jx = 592 + t * 96;
+          const jy = 288 + Math.sin(t * Math.PI) * 26 + ((j * 7) % 5) - 2;
+          if (jx < 612 || jx > 668) {
+            ctx.fillRect(jx, jy, 1.4, 1.4);
+          }
+        }
+
+        // 2. Soft scalp highlight sheen on upper-left dome (restrained so stubble reads clearly)
+        ctx.fillStyle = pal.skinHi;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.ellipse(618, 152, 22, 10, -0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // 3. Sculpted Cheekbone & Hollow Shadow Planes (80s Seinen angular shading)
+        ctx.fillStyle = pal.skinShadow;
+        ctx.beginPath();
+        ctx.moveTo(680, 244);
+        ctx.quadraticCurveTo(696, 260, 686, 294);
+        ctx.lineTo(664, 314);
+        ctx.quadraticCurveTo(674, 280, 670, 256);
+        ctx.closePath();
+        ctx.fill();
+
+        // Left zygomatic cheek contour shadow
+        ctx.beginPath();
+        ctx.moveTo(574, 244);
+        ctx.quadraticCurveTo(588, 262, 594, 290);
+        ctx.lineTo(582, 282);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle cheekbone highlights
+        ctx.fillStyle = pal.skinHi;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.ellipse(602, 244, 12, 5, -0.25, 0, Math.PI * 2);
+        ctx.ellipse(678, 244, 10, 4.5, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Heisenberg mode casts a dramatic dark shadow across upper eyes
+        if (state.expression === 'heisenberg') {
+          ctx.fillStyle = 'rgba(12, 16, 28, 0.36)';
+          ctx.beginPath();
+          ctx.moveTo(566, 194);
+          ctx.quadraticCurveTo(640, 206, 714, 194);
+          ctx.lineTo(714, 244);
+          ctx.quadraticCurveTo(640, 236, 566, 244);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Forehead worry creases (3 crisp thin warm-brown ink lines)
+        ctx.strokeStyle = pal.skinLine;
+        ctx.lineWidth = 1.35;
+        ctx.globalAlpha = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(604, 174); ctx.quadraticCurveTo(640, 169, 676, 174);
+        ctx.moveTo(598, 184); ctx.quadraticCurveTo(640, 179, 682, 184);
+        ctx.moveTo(612, 193); ctx.quadraticCurveTo(640, 190, 668, 193);
+        ctx.stroke();
+
+        // Glabella vertical frown creases between brows
+        ctx.globalAlpha = 0.82;
+        ctx.beginPath();
+        ctx.moveTo(635, 200); ctx.lineTo(634, 215);
+        ctx.moveTo(645, 200); ctx.lineTo(646, 215);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.restore();
+
+        // ---------------------------------------------------------------------
+        // F. EYES & BROWS — Authentic Walter White deep-set, hooded Seinen gaze
+        // ---------------------------------------------------------------------
+        const isBlinking = state.blinkTimer > 0;
+        const browTilt = state.expression === 'heisenberg' ? 6.5 : (state.expression === 'smirk' ? -1.5 : 3.5);
+        const lidDrop = state.expression === 'heisenberg' ? 3.8 : (state.expression === 'smirk' ? 2.0 : 2.2);
+
+        function drawEye(side) {
+          const sx = side;
+          const ex = 640 + sx * 26;
+          const ey = 225;
+
+          // Deep-set orbital socket shadow around upper/inner eye (gives Bryan Cranston's intense look)
+          ctx.fillStyle = pal.skinShadow;
+          ctx.globalAlpha = 0.65;
+          ctx.beginPath();
+          ctx.moveTo(ex - sx * 17, ey - 11);
+          ctx.quadraticCurveTo(ex, ey - 16, ex + sx * 17, ey - 9);
+          ctx.lineTo(ex + sx * 15, ey + 2);
+          ctx.quadraticCurveTo(ex, ey - 4, ex - sx * 16, ey + 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 1;
+
+          // Subtle weathered under-eye hollow & tear-trough fold
+          ctx.strokeStyle = pal.skinShadow;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(ex - sx * 13, ey + 7.5);
+          ctx.quadraticCurveTo(ex - sx * 1, ey + 12.5, ex + sx * 13, ey + 6.5);
+          ctx.stroke();
+
+          // Fine outer crow's feet lines
+          ctx.strokeStyle = pal.skinLine;
+          ctx.lineWidth = 1.05;
+          ctx.globalAlpha = 0.52;
+          ctx.beginPath();
+          ctx.moveTo(ex + sx * 15, ey + 0.5); ctx.lineTo(ex + sx * 21, ey - 2);
+          ctx.moveTo(ex + sx * 15, ey + 3.5); ctx.lineTo(ex + sx * 20, ey + 5.5);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+
+          if (isBlinking) {
+            ctx.strokeStyle = pal.skinLine;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(ex - sx * 13, ey + 1.5);
+            ctx.quadraticCurveTo(ex, ey + 4.5, ex + sx * 13, ey + 1);
+            ctx.stroke();
+          } else {
+            // Narrower, hooded mature male eye aperture (not big bright anime eyes)
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(ex - sx * 13.5, ey + 1.5);
+            ctx.quadraticCurveTo(ex - sx * 1, ey - 6.8 + lidDrop, ex + sx * 14, ey + 0.5);
+            ctx.quadraticCurveTo(ex, ey + 6.0, ex - sx * 13.5, ey + 1.5);
+            ctx.closePath();
+            ctx.fillStyle = '#dde4ea';
+            ctx.fill();
+            ctx.clip();
+
+            // Strong upper-eyelid cast shadow across top of eye & iris
+            ctx.fillStyle = 'rgba(32, 42, 58, 0.36)';
+            ctx.fillRect(ex - 20, ey - 10, 40, 8.2 + lidDrop * 0.4);
+
+            // Deep slate-green / steel-hazel iris (smaller, intense, realistic)
+            const ix = ex - sx * 0.8;
+            const iy = ey + 0.6;
+            ctx.fillStyle = '#1b262c';
+            ctx.beginPath();
+            ctx.arc(ix, iy, 5.1, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#385257';
+            ctx.beginPath();
+            ctx.arc(ix, iy + 0.4, 3.9, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Subtle lower iris catchlight crescent
+            ctx.fillStyle = '#608387';
+            ctx.beginPath();
+            ctx.arc(ix, iy + 1.8, 2.2, 0.15, Math.PI - 0.15);
+            ctx.fill();
+
+            // Sharp dark pupil
+            ctx.fillStyle = '#0b0f14';
+            ctx.beginPath();
+            ctx.arc(ix, iy, state.expression === 'heisenberg' ? 1.9 : 2.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Single crisp, restrained Seinen pinpoint highlight (no big moe bubbles!)
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            ctx.arc(ix - 1.5, iy - 1.3, 1.05, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Heavy, crisp upper lash line with subtle downward outer corner
+            ctx.strokeStyle = pal.beardLine;
+            ctx.lineWidth = 2.8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(ex - sx * 13.5, ey + 1.5);
+            ctx.quadraticCurveTo(ex - sx * 1, ey - 6.8 + lidDrop, ex + sx * 14.8, ey + 0.2);
+            ctx.stroke();
+
+            // Hooded upper-eyelid skin fold resting close to lash line
+            ctx.strokeStyle = pal.skinLine;
+            ctx.lineWidth = 1.45;
+            ctx.beginPath();
+            ctx.moveTo(ex - sx * 12, ey - 4.8 + lidDrop * 0.35);
+            ctx.quadraticCurveTo(ex, ey - 10.2 + lidDrop * 0.4, ex + sx * 13.5, ey - 4.5);
+            ctx.stroke();
+
+            // Subtle lower rim line
+            ctx.strokeStyle = pal.skinLine;
+            ctx.lineWidth = 1.1;
+            ctx.globalAlpha = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(ex - sx * 10, ey + 3.8);
+            ctx.quadraticCurveTo(ex, ey + 6.0, ex + sx * 11, ey + 3.2);
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+
+          // Lower, heavier furrowed eyebrow sitting closer to the orbital ridge
+          const browPath = (c) => {
+            const innerY = ey - 11.5 + browTilt;
+            const outerY = ey - 14.2 - (state.expression === 'smirk' && sx > 0 ? 2.5 : 0);
+            c.moveTo(ex - sx * 15.5, innerY);
+            c.quadraticCurveTo(ex + sx * 1, ey - 17.5 + browTilt * 0.25, ex + sx * 16.5, outerY);
+            c.lineTo(ex + sx * 14.5, outerY + 4.2);
+            c.quadraticCurveTo(ex + sx * 1, ey - 12.2 + browTilt * 0.25, ex - sx * 14.5, innerY + 4.6);
+            c.closePath();
+          };
+          drawCelShape(ctx, browPath, {
+            fill: pal.beardBase,
+            shadow: pal.beardShadow,
+            line: pal.beardLine,
+            lineWidth: 1.35,
+            shadowDx: -2,
+            shadowDy: -3
+          });
+        }
+        drawEye(-1);
+        drawEye(1);
+
+        // ---------------------------------------------------------------------
+        // G. NOSE (Shadow plane + crisp bridge/nostril ink stroke)
+        // ---------------------------------------------------------------------
+        ctx.fillStyle = pal.skinShadow;
+        ctx.beginPath();
+        ctx.moveTo(641, 218);
+        ctx.lineTo(651, 256);
+        ctx.quadraticCurveTo(644, 264, 634, 261);
+        ctx.lineTo(641, 251);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = pal.skinHi;
+        ctx.beginPath();
+        ctx.moveTo(636, 224);
+        ctx.lineTo(640, 224);
+        ctx.lineTo(639, 254);
+        ctx.lineTo(635, 253);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = pal.skinLine;
+        ctx.lineWidth = 1.9;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(643, 226);
+        ctx.lineTo(648, 255);
+        ctx.quadraticCurveTo(644, 262, 634, 260);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.skinDeep;
+        ctx.beginPath();
+        ctx.ellipse(631, 258, 3.0, 1.7, 0.2, 0, Math.PI * 2);
+        ctx.ellipse(649, 258, 3.0, 1.7, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Nasolabial lines flanking the goatee
+        ctx.strokeStyle = pal.skinLine;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.72;
+        ctx.beginPath();
+        ctx.moveTo(621, 254); ctx.quadraticCurveTo(607, 271, 605, 293);
+        ctx.moveTo(659, 254); ctx.quadraticCurveTo(673, 271, 675, 293);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // ---------------------------------------------------------------------
+        // H. SIGNATURE GOATEE, MUSTACHE & ANIMATED MOUTH (8 fps lip flaps)
+        // ---------------------------------------------------------------------
+        const goateePath = (c) => {
+          c.moveTo(614, 278);
+          c.quadraticCurveTo(626, 267, 640, 269);
+          c.quadraticCurveTo(654, 267, 666, 278);
+          c.lineTo(669, 293);
+          c.lineTo(664, 314);
+          c.lineTo(653, 326);
+          c.lineTo(640, 329);
+          c.lineTo(627, 326);
+          c.lineTo(616, 314);
+          c.lineTo(611, 293);
+          c.closePath();
+        };
+        drawCelShape(ctx, goateePath, {
+          fill: pal.beardBase,
+          shadow: pal.beardShadow,
+          highlight: pal.beardHi,
+          line: pal.beardLine,
+          lineWidth: 2.0,
+          shadowDx: -8,
+          shadowDy: -6,
+          hiDx: 7,
+          hiDy: 6
+        });
+
+        // Natural skin hollows between lower lip and goatee sides (classic soul patch)
+        ctx.fillStyle = pal.skinBase;
+        ctx.beginPath();
+        ctx.moveTo(618, 291);
+        ctx.quadraticCurveTo(626, 290, 633, 295);
+        ctx.quadraticCurveTo(632, 306, 622, 305);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(662, 291);
+        ctx.quadraticCurveTo(654, 290, 647, 295);
+        ctx.quadraticCurveTo(648, 306, 658, 305);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp beard bristle ink accents along chin & mustache
+        ctx.strokeStyle = pal.beardLine;
+        ctx.lineWidth = 1.2;
+        ctx.globalAlpha = 0.68;
+        ctx.beginPath();
+        ctx.moveTo(626, 274); ctx.lineTo(623, 281);
+        ctx.moveTo(654, 274); ctx.lineTo(657, 281);
+        ctx.moveTo(630, 314); ctx.lineTo(628, 324);
+        ctx.moveTo(640, 315); ctx.lineTo(640, 326);
+        ctx.moveTo(650, 314); ctx.lineTo(652, 324);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Mouth (changes with expression & 8 fps speaking cycle)
+        const talkPhase = Math.floor(beatTime * 8) % 4;
+        ctx.save();
+        if (state.expression === 'speaking' && talkPhase !== 0) {
+          const openH = talkPhase === 1 ? 6 : (talkPhase === 2 ? 10 : 5);
+          ctx.fillStyle = '#3b151a';
+          ctx.beginPath();
+          ctx.moveTo(622, 286);
+          ctx.quadraticCurveTo(640, 283, 658, 286);
+          ctx.quadraticCurveTo(640, 287 + openH, 622, 286);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#e7dfd4';
+          ctx.fillRect(629, 285, 22, Math.min(3.5, openH * 0.45));
+          ctx.strokeStyle = pal.beardLine;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        } else {
+          ctx.strokeStyle = pal.beardLine;
+          ctx.lineWidth = 2.3;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          if (state.expression === 'smirk') {
+            ctx.moveTo(622, 288);
+            ctx.quadraticCurveTo(642, 290, 660, 282);
+          } else {
+            ctx.moveTo(621, 288);
+            ctx.quadraticCurveTo(640, 285, 659, 288);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = pal.skinDeep;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(632, 293);
+          ctx.quadraticCurveTo(640, 295, 648, 293);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // ---------------------------------------------------------------------
+        // I. WIRE-RIM GLASSES + NOSE PADS + HINGES + ANIMATED LENS GLINT
+        // ---------------------------------------------------------------------
+        function drawLensFrame(side) {
+          const sx = side;
+          const gx = 640 + sx * 29;
+          const gy = 226;
+          const lensPath = (c) => {
+            c.moveTo(gx - 20, gy - 14);
+            c.quadraticCurveTo(gx, gy - 17, gx + 20, gy - 14);
+            c.quadraticCurveTo(gx + 23, gy - 2, gx + 19, gy + 12);
+            c.quadraticCurveTo(gx, gy + 17, gx - 19, gy + 12);
+            c.quadraticCurveTo(gx - 23, gy - 2, gx - 20, gy - 14);
+            c.closePath();
+          };
+
+          ctx.save();
+          ctx.beginPath();
+          lensPath(ctx);
+          ctx.fillStyle = pal.lensTint;
+          ctx.fill();
+          ctx.clip();
+
+          // Subtle static cel diagonal reflection
+          ctx.fillStyle = 'rgba(220, 250, 255, 0.16)';
+          ctx.beginPath();
+          ctx.moveTo(gx - 18, gy - 18);
+          ctx.lineTo(gx - 6, gy - 18);
+          ctx.lineTo(gx - 22, gy + 18);
+          ctx.lineTo(gx - 30, gy + 18);
+          ctx.closePath();
+          ctx.fill();
+
+          if (state.glintTimer > 0) {
+            const p = 1 - state.glintTimer / 0.55;
+            const sweepX = gx - 34 + p * 74;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+            ctx.beginPath();
+            ctx.moveTo(sweepX, gy - 22);
+            ctx.lineTo(sweepX + 14, gy - 22);
+            ctx.lineTo(sweepX - 6, gy + 22);
+            ctx.lineTo(sweepX - 20, gy + 22);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+
+          ctx.beginPath();
+          lensPath(ctx);
+          ctx.strokeStyle = pal.frameDark;
+          ctx.lineWidth = 3.0;
+          ctx.stroke();
+          ctx.strokeStyle = pal.frameMetal;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          // Translucent nose pad resting on nose bridge
+          ctx.fillStyle = 'rgba(235, 245, 255, 0.52)';
+          ctx.beginPath();
+          ctx.ellipse(640 + sx * 7.5, gy - 1, 2.2, 4.2, sx * -0.25, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Metallic corner hinge
+          ctx.fillStyle = pal.frameMetal;
+          ctx.fillRect(gx + sx * 20 - (sx > 0 ? 0 : 3), gy - 7, 3, 4);
+        }
+
+        drawLensFrame(-1);
+        drawLensFrame(1);
+
+        // Nose bridge & temple arms hooking over ears
+        ctx.strokeStyle = pal.frameDark;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(631, 222); ctx.quadraticCurveTo(640, 218, 649, 222);
+        ctx.moveTo(589, 221); ctx.lineTo(572, 222);
+        ctx.moveTo(691, 221); ctx.lineTo(708, 222);
+        ctx.stroke();
+        ctx.strokeStyle = pal.frameMetal;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (state.glintTimer > 0.15 && state.glintTimer < 0.45) {
+          const s = Math.sin(((state.glintTimer - 0.15) / 0.3) * Math.PI);
+          drawStarGlint(ctx, 594, 214, 18 * s, '#ffffff');
+          drawStarGlint(emCtx, 601, 231, 20 * s, '#9ef6ff');
+        }
+
+        ctx.restore(); // end headBob
+        ctx.restore(); // end breath
+
+        // ---------------------------------------------------------------------
+        // J. SEAMLESS WRIST CUFFS, WATCH & GROUNDED HANDS CONNECTED TO SLEEVES
+        // ---------------------------------------------------------------------
+        ctx.save();
+        ctx.translate(0, breath * 0.45);
+        const tapOffset = (state.gestureMode === 'tap')
+          ? Math.max(0, Math.sin(beatTime * 4.2)) * -3.0
+          : 0;
+        const tapOffsetR = (state.gestureMode === 'tap')
+          ? Math.max(0, Math.sin(beatTime * 4.2 + 1.4)) * -2.2
+          : 0;
+
+        // Soft cast shadows on bench beneath forearms & hands
+        ctx.fillStyle = 'rgba(4, 8, 16, 0.50)';
+        ctx.beginPath();
+        ctx.ellipse(542, 558, 68, 14, 0.05, 0, Math.PI * 2);
+        ctx.ellipse(738, 558, 68, 14, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        // --- LEFT HAND (drawn first so cuff wraps OVER wrist seamlessly) ---
+        ctx.save();
+        ctx.translate(0, tapOffset);
+        const leftHandPath = (c) => {
+          c.moveTo(516, 521);
+          c.quadraticCurveTo(548, 517, 574, 526);
+          c.lineTo(597, 535);
+          c.quadraticCurveTo(603, 539, 596, 544);
+          c.lineTo(574, 541);
+          c.lineTo(595, 548);
+          c.quadraticCurveTo(599, 553, 592, 556);
+          c.lineTo(567, 550);
+          c.lineTo(580, 558);
+          c.quadraticCurveTo(582, 563, 571, 562);
+          c.lineTo(543, 552);
+          c.quadraticCurveTo(526, 550, 515, 545);
+          c.closePath();
+        };
+        drawCelShape(ctx, leftHandPath, {
+          fill: pal.skinBase,
+          shadow: pal.skinShadow,
+          highlight: pal.skinHi,
+          rim: pal.skinRim,
+          line: pal.skinLine,
+          lineWidth: 2.0,
+          shadowDx: -5,
+          shadowDy: -7,
+          hiDx: 5,
+          hiDy: 4,
+          rimDx: 2.2,
+          rimDy: 1.8
+        });
+        ctx.strokeStyle = pal.skinLine;
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.moveTo(544, 529); ctx.lineTo(569, 533);
+        ctx.moveTo(542, 536); ctx.lineTo(567, 543);
+        ctx.moveTo(570, 540); ctx.lineTo(593, 547);
+        ctx.stroke();
+        ctx.fillStyle = pal.skinHi;
+        ctx.beginPath();
+        ctx.ellipse(593, 538, 3.0, 1.6, 0.25, 0, Math.PI * 2);
+        ctx.ellipse(591, 551, 2.8, 1.5, 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Metallic wristwatch hugging left wrist right at cuff edge
+        ctx.fillStyle = '#8b99ab';
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(521, 520, 11, 26, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#e8f4ff';
+        ctx.fillRect(524, 525, 4.5, 10);
+
+        // Seamless Left Forearm Blend + Ribbed Cuff overlapping wrist (NO cut line on elbow side!)
+        const leftForearmBand = (c) => {
+          c.moveTo(476, 508);
+          c.lineTo(524, 517);
+          c.lineTo(521, 548);
+          c.lineTo(482, 544);
+          c.quadraticCurveTo(470, 538, 476, 508);
+          c.closePath();
+        };
+        drawCelShape(ctx, leftForearmBand, {
+          fill: pal.jacketBase,
+          shadow: pal.jacketShadow,
+          highlight: pal.jacketHi,
+          line: pal.jacketLine,
+          lineWidth: 0,
+          shadowDx: -4,
+          shadowDy: -7,
+          hiDx: 4,
+          hiDy: 5
+        });
+        // Crisp outer contour along top & bottom of forearm + cuff rim only
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(494, 511); ctx.lineTo(524, 517); ctx.lineTo(521, 548); ctx.lineTo(482, 544);
+        ctx.stroke();
+        // Ribbed cuff darker strip + vertical ticks
+        ctx.fillStyle = pal.jacketShadow;
+        ctx.beginPath();
+        ctx.moveTo(506, 514); ctx.lineTo(524, 517); ctx.lineTo(521, 548); ctx.lineTo(503, 546);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+        ctx.lineWidth = 1;
+        for (let rx = 509; rx <= 519; rx += 4.5) {
+          ctx.beginPath();
+          ctx.moveTo(rx, 517); ctx.lineTo(rx - 2, 545);
+          ctx.stroke();
+        }
+
+        // --- RIGHT HAND (drawn first so cuff wraps OVER wrist seamlessly) ---
+        ctx.save();
+        ctx.translate(0, tapOffsetR);
+        const rightHandPath = (c) => {
+          c.moveTo(764, 521);
+          c.quadraticCurveTo(732, 517, 706, 526);
+          c.lineTo(683, 535);
+          c.quadraticCurveTo(677, 539, 684, 544);
+          c.lineTo(706, 541);
+          c.lineTo(685, 548);
+          c.quadraticCurveTo(681, 553, 688, 556);
+          c.lineTo(713, 550);
+          c.lineTo(700, 558);
+          c.quadraticCurveTo(698, 563, 709, 562);
+          c.lineTo(737, 552);
+          c.quadraticCurveTo(754, 550, 765, 545);
+          c.closePath();
+        };
+        drawCelShape(ctx, rightHandPath, {
+          fill: pal.skinBase,
+          shadow: pal.skinShadow,
+          highlight: pal.skinHi,
+          rim: pal.jacketRimWarm,
+          line: pal.skinLine,
+          lineWidth: 2.0,
+          shadowDx: 5,
+          shadowDy: -7,
+          hiDx: -5,
+          hiDy: 4,
+          rimDx: -2.2,
+          rimDy: 1.8
+        });
+        ctx.strokeStyle = pal.skinLine;
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.moveTo(736, 529); ctx.lineTo(711, 533);
+        ctx.moveTo(738, 536); ctx.lineTo(713, 543);
+        ctx.moveTo(710, 540); ctx.lineTo(687, 547);
+        ctx.stroke();
+        ctx.fillStyle = pal.skinHi;
+        ctx.beginPath();
+        ctx.ellipse(687, 538, 3.0, 1.6, -0.25, 0, Math.PI * 2);
+        ctx.ellipse(689, 551, 2.8, 1.5, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Seamless Right Forearm Blend + Ribbed Cuff overlapping wrist
+        const rightForearmBand = (c) => {
+          c.moveTo(804, 508);
+          c.lineTo(756, 517);
+          c.lineTo(759, 548);
+          c.lineTo(798, 544);
+          c.quadraticCurveTo(810, 538, 804, 508);
+          c.closePath();
+        };
+        drawCelShape(ctx, rightForearmBand, {
+          fill: pal.jacketBase,
+          shadow: pal.jacketShadow,
+          highlight: pal.jacketHi,
+          line: pal.jacketLine,
+          lineWidth: 0,
+          shadowDx: 4,
+          shadowDy: -7,
+          hiDx: -4,
+          hiDy: 5
+        });
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(786, 511); ctx.lineTo(756, 517); ctx.lineTo(759, 548); ctx.lineTo(798, 544);
+        ctx.stroke();
+        ctx.fillStyle = pal.jacketShadow;
+        ctx.beginPath();
+        ctx.moveTo(774, 514); ctx.lineTo(756, 517); ctx.lineTo(759, 548); ctx.lineTo(777, 546);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+        ctx.lineWidth = 1;
+        for (let rx = 761; rx <= 771; rx += 4.5) {
+          ctx.beginPath();
+          ctx.moveTo(rx, 517); ctx.lineTo(rx + 2, 545);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 8. LAB_PROPS: BEAKERS, FLASKS, TEST TUBES, BURNER & BLUE CRYSTALS
+      //    All drawn in crisp 80s cel style with glowing backlit chemicals!
+      // =========================================================================
+      function drawErlenmeyerFlask(ctx, emCtx, pal, x, y, scale, liqColor, liqDark, t) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+
+        // Cast shadow on table
+        ctx.fillStyle = 'rgba(4, 8, 16, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(0, 62, 62, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const flaskOuter = (c) => {
+          c.moveTo(-18, -74);
+          c.lineTo(18, -74);
+          c.lineTo(16, -24);
+          c.lineTo(54, 48);
+          c.quadraticCurveTo(58, 62, 42, 62);
+          c.lineTo(-42, 62);
+          c.quadraticCurveTo(-58, 62, -54, 48);
+          c.lineTo(-16, -24);
+          c.closePath();
+        };
+
+        // Translucent glass body
+        ctx.beginPath();
+        flaskOuter(ctx);
+        ctx.fillStyle = 'rgba(195, 240, 255, 0.14)';
+        ctx.fill();
+
+        // Glowing chemical liquid inside (with gentle slosh)
+        const slosh = Math.sin(t * 2.4 + x) * 2.2;
+        const liqPath = (c) => {
+          c.moveTo(-31, 6 + slosh);
+          c.lineTo(31, 6 - slosh);
+          c.lineTo(51, 48);
+          c.quadraticCurveTo(55, 59, 40, 59);
+          c.lineTo(-40, 59);
+          c.quadraticCurveTo(-55, 59, -51, 48);
+          c.closePath();
+        };
+
+        ctx.save();
+        ctx.beginPath();
+        liqPath(ctx);
+        ctx.fillStyle = liqColor;
+        ctx.fill();
+        ctx.clip();
+        // Hard cel shadow inside liquid
+        ctx.fillStyle = liqDark;
+        ctx.beginPath();
+        ctx.moveTo(8, 0);
+        ctx.lineTo(60, 0);
+        ctx.lineTo(60, 66);
+        ctx.lineTo(18, 66);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rising animated bubbles
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        for (let i = 0; i < 7; i++) {
+          const phase = ((t * 0.75 + i * 0.27) % 1);
+          const bx = -24 + ((i * 19) % 48) + Math.sin(t * 4 + i) * 3;
+          const by = 54 - phase * 46;
+          const br = 2 + (i % 3) * 1.4;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Liquid meniscus oval
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 31, 5.5, -slosh * 0.02, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Stamp glowing liquid onto emissive canvas!
+        emCtx.save();
+        emCtx.translate(x, y);
+        emCtx.scale(scale, scale);
+        emCtx.beginPath();
+        liqPath(emCtx);
+        emCtx.fillStyle = liqColor;
+        emCtx.fill();
+        emCtx.restore();
+
+        // Graduation measurement ticks (mL)
+        ctx.strokeStyle = 'rgba(235, 252, 255, 0.75)';
+        ctx.lineWidth = 1.6;
+        for (let ty = 14; ty <= 48; ty += 11) {
+          ctx.beginPath();
+          ctx.moveTo(-18, ty);
+          ctx.lineTo(-6, ty);
+          ctx.stroke();
+        }
+
+        // Crisp vertical cel glass specular highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(-11, -66);
+        ctx.lineTo(-6, -66);
+        ctx.lineTo(-39, 48);
+        ctx.lineTo(-45, 48);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glass outline + flared lip rim
+        ctx.beginPath();
+        flaskOuter(ctx);
+        ctx.strokeStyle = pal.glassLine;
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        ctx.fillStyle = pal.glassRim;
+        ctx.strokeStyle = pal.glassLine;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.ellipse(0, -74, 21, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawBeaker(ctx, emCtx, pal, x, y, w, h, fillRatio, liqColor, liqDark, t, hasStirRod) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Cast shadow
+        ctx.fillStyle = 'rgba(4, 8, 16, 0.52)';
+        ctx.beginPath();
+        ctx.ellipse(0, h / 2 + 3, w * 0.58, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const hw = w / 2;
+        const hh = h / 2;
+
+        // Glass stir rod leaning inside (drawn behind front glass wall)
+        if (hasStirRod) {
+          ctx.strokeStyle = 'rgba(215, 245, 255, 0.75)';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-hw * 0.35, hh - 8);
+          ctx.lineTo(hw * 0.65, -hh - 28);
+          ctx.stroke();
+          ctx.strokeStyle = pal.glassLine;
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        // Glass body
+        ctx.fillStyle = 'rgba(200, 242, 255, 0.14)';
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hh, w, h, [2, 2, 10, 10]);
+        ctx.fill();
+
+        // Liquid fill
+        const liqH = h * fillRatio;
+        const liqTop = hh - liqH;
+        const wave = Math.sin(t * 2.1 + x) * 1.4;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(-hw + 3, liqTop, w - 6, liqH - 3, [0, 0, 8, 8]);
+        ctx.fillStyle = liqColor;
+        ctx.fill();
+        ctx.clip();
+
+        // Cel shadow side of liquid
+        ctx.fillStyle = liqDark;
+        ctx.fillRect(hw * 0.18, liqTop, hw, liqH);
+
+        // Bubbles
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+        for (let i = 0; i < 4; i++) {
+          const p = (t * 0.6 + i * 0.31) % 1;
+          const bx = -hw * 0.5 + i * (w * 0.26);
+          const by = hh - 8 - p * (liqH - 12);
+          ctx.beginPath();
+          ctx.arc(bx, by, 1.8 + (i % 2), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Meniscus
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(0, liqTop + wave * 0.3, hw - 3, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Emissive liquid glow
+        emCtx.save();
+        emCtx.translate(x, y);
+        emCtx.fillStyle = liqColor;
+        emCtx.beginPath();
+        emCtx.roundRect(-hw + 3, liqTop, w - 6, liqH - 3, [0, 0, 8, 8]);
+        emCtx.fill();
+        emCtx.restore();
+
+        // Graduation ticks
+        ctx.strokeStyle = 'rgba(240, 252, 255, 0.78)';
+        ctx.lineWidth = 1.5;
+        for (let ty = -hh + 18; ty < hh - 10; ty += 12) {
+          const tickW = (ty % 24 === 0) ? 14 : 8;
+          ctx.beginPath();
+          ctx.moveTo(hw - tickW - 6, ty);
+          ctx.lineTo(hw - 6, ty);
+          ctx.stroke();
+        }
+
+        // Vertical specular glass streak
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.fillRect(-hw + 7, -hh + 6, 5, h - 14);
+
+        // Beaker outline & pouring lip
+        ctx.strokeStyle = pal.glassLine;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-hw - 5, -hh);
+        ctx.lineTo(-hw, -hh + 6);
+        ctx.lineTo(-hw, hh - 9);
+        ctx.quadraticCurveTo(-hw, hh, -hw + 9, hh);
+        ctx.lineTo(hw - 9, hh);
+        ctx.quadraticCurveTo(hw, hh, hw, hh - 9);
+        ctx.lineTo(hw, -hh);
+        ctx.stroke();
+
+        // Top rim oval
+        ctx.strokeStyle = pal.glassRim;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, -hh, hw, 5.5, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawRoundFlask(ctx, emCtx, pal, x, y, r, liqColor, liqDark, t, showCorkRing = true) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Cork ring stand base (only when resting on table, not when clamped over burner)
+        if (showCorkRing) {
+          ctx.fillStyle = '#734a28';
+          ctx.strokeStyle = '#2d1a0d';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(0, r + 2, r * 0.72, 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Neck + sphere glass
+        ctx.fillStyle = 'rgba(200, 240, 255, 0.14)';
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-13, -r - 44, 26, 48);
+
+        // Liquid inside sphere
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, r - 3, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.fillStyle = liqColor;
+        ctx.fillRect(-r, -4, r * 2, r + 8);
+        ctx.fillStyle = liqDark;
+        ctx.beginPath();
+        ctx.arc(16, -6, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bubbles
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        for (let i = 0; i < 5; i++) {
+          const p = (t * 0.8 + i * 0.23) % 1;
+          ctx.beginPath();
+          ctx.arc(-16 + i * 9, r - 8 - p * (r - 12), 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Emissive sphere liquid
+        emCtx.save();
+        emCtx.translate(x, y);
+        emCtx.beginPath();
+        emCtx.arc(0, 0, r - 4, 0, Math.PI * 2);
+        emCtx.clip();
+        emCtx.fillStyle = liqColor;
+        emCtx.fillRect(-r, -4, r * 2, r + 8);
+        emCtx.restore();
+
+        // Meniscus
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(0, -4, r - 4, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Curved glass highlight
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, 0, r - 9, Math.PI * 0.85, Math.PI * 1.28);
+        ctx.stroke();
+
+        // Glass outline
+        ctx.strokeStyle = pal.glassLine;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, -Math.PI * 0.40, Math.PI * 1.40);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-13, -r + 2);
+        ctx.lineTo(-13, -r - 44);
+        ctx.moveTo(13, -r + 2);
+        ctx.lineTo(13, -r - 44);
+        ctx.stroke();
+
+        // Rubber stopper on top
+        ctx.fillStyle = '#2d3748';
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-15, -r - 56);
+        ctx.lineTo(15, -r - 56);
+        ctx.lineTo(12, -r - 40);
+        ctx.lineTo(-12, -r - 40);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawTestTubeRack(ctx, emCtx, pal, x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        const tubeColors = ['#38e8ff', '#ffaa33', '#35e88b', '#e84878', '#7c5cff'];
+        // Back bar of rack
+        ctx.fillStyle = '#3b2c24';
+        ctx.strokeStyle = '#1c1410';
+        ctx.lineWidth = 2;
+        ctx.fillRect(-72, -16, 144, 10);
+        ctx.strokeRect(-72, -16, 144, 10);
+
+        // 5 Glass test tubes with colorful chemicals
+        tubeColors.forEach((col, i) => {
+          const tx = -52 + i * 26;
+          const fillH = 26 + (i % 3) * 12;
+          // Glass tube
+          ctx.fillStyle = 'rgba(210, 245, 255, 0.16)';
+          ctx.beginPath();
+          ctx.roundRect(tx - 6.5, -56, 13, 86, [2, 2, 7, 7]);
+          ctx.fill();
+
+          // Liquid
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.roundRect(tx - 5, 28 - fillH, 10, fillH, [0, 0, 5, 5]);
+          ctx.fill();
+
+          // Emissive glow
+          emCtx.save();
+          emCtx.translate(x, y);
+          emCtx.fillStyle = col;
+          emCtx.beginPath();
+          emCtx.roundRect(tx - 5, 28 - fillH, 10, fillH, [0, 0, 5, 5]);
+          emCtx.fill();
+          emCtx.restore();
+
+          // Highlight + outline
+          ctx.fillStyle = 'rgba(255,255,255,0.55)';
+          ctx.fillRect(tx - 4, -52, 2, 74);
+          ctx.strokeStyle = pal.glassLine;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(tx - 6.5, -56, 13, 86, [2, 2, 7, 7]);
+          ctx.stroke();
+        });
+
+        // Front wood/metal rack frame
+        ctx.fillStyle = '#5c4132';
+        ctx.strokeStyle = '#241812';
+        ctx.lineWidth = 2.2;
+        ctx.fillRect(-76, -8, 152, 9);
+        ctx.strokeRect(-76, -8, 152, 9);
+        ctx.fillRect(-76, 30, 152, 11);
+        ctx.strokeRect(-76, 30, 152, 11);
+        ctx.fillRect(-72, -16, 10, 56);
+        ctx.strokeRect(-72, -16, 10, 56);
+        ctx.fillRect(62, -16, 10, 56);
+        ctx.strokeRect(62, -16, 10, 56);
+
+        ctx.restore();
+      }
+
+      function drawRetortStandAndBurner(ctx, emCtx, pal, x, y, t) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Heavy cast-iron base
+        ctx.fillStyle = '#202938';
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(-64, 58, 128, 14, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Vertical steel rod
+        ctx.fillStyle = '#6f8199';
+        ctx.fillRect(-46, -155, 8, 214);
+        ctx.strokeRect(-46, -155, 8, 214);
+
+        // Clamp arm holding boiling flask
+        ctx.fillStyle = '#3b4a61';
+        ctx.fillRect(-46, -82, 56, 9);
+        ctx.strokeRect(-46, -82, 56, 9);
+
+        // Bunsen burner + flickering blue-orange flame
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(4, 18, 12, 42);
+        ctx.strokeRect(4, 18, 12, 42);
+
+        const flicker = Math.sin(t * 22) * 2.5;
+        ctx.fillStyle = '#38c8ff';
+        ctx.beginPath();
+        ctx.moveTo(4, 18);
+        ctx.quadraticCurveTo(10, -14 + flicker, 16, 18);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fff5b8';
+        ctx.beginPath();
+        ctx.moveTo(7, 18);
+        ctx.quadraticCurveTo(10, 2 + flicker * 0.5, 13, 18);
+        ctx.closePath();
+        ctx.fill();
+
+        emCtx.save();
+        emCtx.translate(x, y);
+        emCtx.fillStyle = '#38d8ff';
+        emCtx.beginPath();
+        emCtx.ellipse(10, 4, 10, 18, 0, 0, Math.PI * 2);
+        emCtx.fill();
+        emCtx.restore();
+
+        // Suspended small boiling flask above flame
+                // Iron ring support under clamped flask
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-42, -16);
+        ctx.lineTo(36, -16);
+        ctx.stroke();
+        // Curved glass distillation tube connecting boiling flask toward foreground flask
+        ctx.strokeStyle = 'rgba(210, 246, 255, 0.78)';
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(10, -104);
+        ctx.quadraticCurveTo(10, -138, 66, -132);
+        ctx.quadraticCurveTo(124, -124, 144, -10);
+        ctx.stroke();
+        ctx.strokeStyle = pal.glassLine;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        drawRoundFlask(ctx, emCtx, pal, 10, -48, 30, '#22e0ff', '#0c88b8', t, false);
+
+        ctx.restore();
+      }
+
+      function drawPetriDishWithCrystals(ctx, emCtx, pal, x, y, t) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Cast shadow
+        ctx.fillStyle = 'rgba(4, 8, 16, 0.5)';
+        ctx.beginPath();
+        ctx.ellipse(0, 8, 56, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glass petri dish rim
+        ctx.fillStyle = 'rgba(185, 238, 255, 0.18)';
+        ctx.strokeStyle = pal.glassLine;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 52, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Faceted glowing blue crystal shards (signature Breaking Bad detail!)
+        const shards = [
+          { dx: -22, dy: 2, s: 1.0, rot: -0.2 },
+          { dx: -4, dy: -2, s: 1.25, rot: 0.15 },
+          { dx: 16, dy: 3, s: 1.1, rot: -0.35 },
+          { dx: 4, dy: 6, s: 0.9, rot: 0.4 },
+          { dx: -12, dy: 6, s: 0.85, rot: -0.1 }
+        ];
+        shards.forEach((sh) => {
+          ctx.save();
+          ctx.translate(sh.dx, sh.dy);
+          ctx.rotate(sh.rot);
+          ctx.scale(sh.s, sh.s);
+          ctx.fillStyle = '#3de8ff';
+          ctx.strokeStyle = '#0c4f73';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(-10, 2);
+          ctx.lineTo(-4, -7);
+          ctx.lineTo(8, -5);
+          ctx.lineTo(11, 3);
+          ctx.lineTo(1, 7);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Bright top facet
+          ctx.fillStyle = '#d4fdff';
+          ctx.beginPath();
+          ctx.moveTo(-4, -7);
+          ctx.lineTo(8, -5);
+          ctx.lineTo(2, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          emCtx.save();
+          emCtx.translate(x + sh.dx, y + sh.dy);
+          emCtx.fillStyle = '#3de8ff';
+          emCtx.beginPath();
+          emCtx.arc(0, 0, 7 * sh.s, 0, Math.PI * 2);
+          emCtx.fill();
+          emCtx.restore();
+        });
+
+        // Subtle periodic sparkle on the blue crystals
+        const glint = Math.max(0, Math.sin(t * 2.6) - 0.72) / 0.28;
+        if (glint > 0.01) {
+          drawStarGlint(ctx, -2, -5, 13 * glint, '#ffffff');
+          drawStarGlint(emCtx, x - 2, y - 5, 15 * glint, '#7ef5ff');
+        }
+
+        // Front lip highlight
+        ctx.strokeStyle = 'rgba(225, 252, 255, 0.7)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 52, 13, 0, 0.1, Math.PI - 0.1);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawAmberReagentBottle(ctx, pal, x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.fillStyle = 'rgba(4, 8, 16, 0.5)';
+        ctx.beginPath();
+        ctx.ellipse(0, 52, 34, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const bottlePath = (c) => {
+          c.moveTo(-12, -56);
+          c.lineTo(12, -56);
+          c.lineTo(14, -32);
+          c.quadraticCurveTo(30, -24, 30, -4);
+          c.lineTo(30, 44);
+          c.quadraticCurveTo(30, 52, 20, 52);
+          c.lineTo(-20, 52);
+          c.quadraticCurveTo(-30, 52, -30, 44);
+          c.lineTo(-30, -4);
+          c.quadraticCurveTo(-30, -24, -14, -32);
+          c.closePath();
+        };
+        drawCelShape(ctx, bottlePath, {
+          fill: '#8c4416',
+          shadow: '#4f220a',
+          highlight: '#cc742d',
+          line: '#241007',
+          lineWidth: 2.4,
+          shadowDx: -12,
+          shadowDy: -6,
+          hiDx: 10,
+          hiDy: 6
+        });
+
+        // Vintage chemical paper label
+        ctx.fillStyle = '#e8dcc0';
+        ctx.strokeStyle = '#3b2b1d';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(-23, -6, 46, 36);
+        ctx.strokeRect(-23, -6, 46, 36);
+        ctx.fillStyle = '#992222';
+        ctx.fillRect(-23, -6, 46, 8);
+        ctx.fillStyle = '#1f1812';
+        ctx.font = '700 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('CH3NH2', 0, 16);
+        ctx.font = '600 9px monospace';
+        ctx.fillText('40% AQ', 0, 26);
+
+        // Screw cap
+        ctx.fillStyle = '#1b202b';
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-14, -68, 28, 15, 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawLabNotebookAndPipette(ctx, pal, x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Open chemistry notebook in perspective on the bench
+        ctx.fillStyle = 'rgba(4, 8, 16, 0.45)';
+        ctx.beginPath();
+        ctx.moveTo(-60, 18); ctx.lineTo(54, 14); ctx.lineTo(64, 40); ctx.lineTo(-50, 44);
+        ctx.closePath();
+        ctx.fill();
+
+        // Dark cover
+        ctx.fillStyle = '#1f2937';
+        ctx.strokeStyle = pal.jacketLine;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-56, 12); ctx.lineTo(52, 8); ctx.lineTo(62, 36); ctx.lineTo(-46, 40);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cream lined paper pages
+        ctx.fillStyle = '#dcd4be';
+        ctx.beginPath();
+        ctx.moveTo(-50, 12); ctx.lineTo(48, 8); ctx.lineTo(56, 33); ctx.lineTo(-42, 37);
+        ctx.closePath();
+        ctx.fill();
+
+        // Center spine & faint handwritten formula lines
+        ctx.strokeStyle = '#6b7280';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-1, 10); ctx.lineTo(6, 35);
+        ctx.moveTo(-40, 18); ctx.lineTo(-8, 17);
+        ctx.moveTo(-38, 24); ctx.lineTo(-10, 23);
+        ctx.moveTo(-36, 30); ctx.lineTo(-14, 29);
+        ctx.moveTo(10, 16); ctx.lineTo(42, 15);
+        ctx.moveTo(12, 22); ctx.lineTo(38, 21);
+        ctx.stroke();
+
+        // Glass dropper pipette resting beside notebook
+        ctx.strokeStyle = 'rgba(220, 250, 255, 0.85)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-82, 34); ctx.lineTo(-34, 18);
+        ctx.stroke();
+        ctx.strokeStyle = '#b91c1c';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(-88, 36); ctx.lineTo(-77, 32);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 9. FX: CHEMICAL VAPOR, 4-POINT STAR GLINTS & BACKLIT BLOOM
+      // =========================================================================
+      function drawStarGlint(ctx, x, y, radius, color) {
+        if (radius <= 0.5) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? radius : radius * 0.18;
+          const a = (i * Math.PI) / 4;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawVaporWisps(ctx, t) {
+        const emitters = [
+          { x: 340, y: 478, col: 'rgba(150, 245, 255, 0.16)' },
+          { x: 200, y: 405, col: 'rgba(165, 245, 255, 0.14)' },
+          { x: 792, y: 536, col: 'rgba(130, 235, 255, 0.14)' }
+        ];
+        emitters.forEach((em, eIdx) => {
+          for (let i = 0; i < 5; i++) {
+            const p = (t * 0.28 + i * 0.2 + eIdx * 0.13) % 1;
+            const px = em.x + Math.sin(p * 6 + i * 2) * (10 + p * 18);
+            const py = em.y - p * 105;
+            const r = 10 + p * 24;
+            const alpha = Math.sin(p * Math.PI) * 0.85;
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            const g = ctx.createRadialGradient(px, py, 2, px, py, r);
+            g.addColorStop(0, em.col);
+            g.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(px, py, r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        });
+      }
+
+      function compositeBacklitBloom(targetCtx, emCanvas, pal, strength) {
+        if (strength <= 0.01) return;
+
+        // Pass 1: Medium bloom
+        const b1 = bloomSmall.ctx;
+        b1.clearRect(0, 0, bloomSmall.canvas.width, bloomSmall.canvas.height);
+        b1.filter = 'blur(8px)';
+        b1.drawImage(emCanvas, 0, 0, bloomSmall.canvas.width, bloomSmall.canvas.height);
+        b1.filter = 'none';
+
+        // Pass 2: Wide halation bloom
+        const b2 = bloomWide.ctx;
+        b2.clearRect(0, 0, bloomWide.canvas.width, bloomWide.canvas.height);
+        b2.filter = 'blur(12px)';
+        b2.drawImage(bloomSmall.canvas, 0, 0, bloomWide.canvas.width, bloomWide.canvas.height);
+        b2.filter = 'none';
+
+        targetCtx.save();
+        targetCtx.globalCompositeOperation = 'screen';
+        targetCtx.globalAlpha = Math.min(1, 0.55 * strength);
+        targetCtx.drawImage(bloomSmall.canvas, 0, 0, W, H);
+        targetCtx.globalAlpha = Math.min(1, 0.42 * strength);
+        targetCtx.drawImage(bloomWide.canvas, 0, 0, W, H);
+
+        // Subtle warm red-orange 80s film halation tint on widest glow (STYLE.md §2)
+        targetCtx.fillStyle = pal.halation;
+        targetCtx.globalAlpha = Math.min(0.8, 0.45 * strength);
+        targetCtx.fillRect(0, 0, W, H);
+        targetCtx.restore();
+      }
+
+      // =========================================================================
+      // 10. POST: VIDEOTAPE + CRT PASS & 80s OVA SUBTITLES (STYLE.md §2 & §4)
+      // =========================================================================
+      function drawOvaSubtitles(ctx, text) {
+        const clean = (text || '').trim();
+        if (!clean) return;
+        ctx.save();
+        ctx.font = '600 34px "Barlow Semi Condensed", "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const subY = H - 46;
+
+        // Soft drop shadow
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 3;
+
+        // Thick dark outline
+        ctx.lineWidth = 7;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#120f17';
+        ctx.strokeText(clean, W / 2, subY);
+
+        // Cream-yellow VHS subtitle fill (#fff0a0 per DEMO.md)
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#fff0a0';
+        ctx.fillText(clean, W / 2, subY);
+        ctx.restore();
+      }
+
+      function applyVhsCrtPass(outCtx, srcCanvas, strength, t) {
+        outCtx.clearRect(0, 0, W, H);
+        outCtx.drawImage(srcCanvas, 0, 0);
+
+        if (strength <= 0.01) return;
+
+        // Subtle VHS horizontal chroma bleed / slight shift
+        const shift = 1.8 * strength;
+        outCtx.save();
+        outCtx.globalCompositeOperation = 'screen';
+        outCtx.globalAlpha = 0.14 * strength;
+        outCtx.drawImage(srcCanvas, shift, 0);
+        outCtx.drawImage(srcCanvas, -shift, 0);
+        outCtx.restore();
+
+        // Optional VHS tracking noise accent (triggered by button)
+        if (state.glitchTimer > 0) {
+          const bandY = ((t * 520) % (H + 80)) - 40;
+          outCtx.save();
+          // Horizontal tear slice
+          outCtx.drawImage(srcCanvas, 0, bandY, W, 24, (Math.sin(t * 90) * 14), bandY, W, 24);
+          // Static snow band
+          outCtx.fillStyle = 'rgba(230, 245, 255, 0.24)';
+          for (let i = 0; i < 42; i++) {
+            const sx = (Math.sin(i * 12.9898 + t * 60) * 43758.5453) % 1;
+            const rx = Math.abs(sx) * W;
+            outCtx.fillRect(rx, bandY + (i % 22), 18 + (i % 34), 2);
+          }
+          outCtx.restore();
+        }
+
+        // Crisp 3px CRT scanlines + faint RGB grille
+        outCtx.save();
+        outCtx.globalAlpha = 0.55 * strength;
+        outCtx.fillStyle = scanlinePattern;
+        outCtx.fillRect(0, 0, W, H);
+        outCtx.restore();
+
+        // Darkened CRT corners without curved TV borders (STYLE.md §2)
+        const vig = outCtx.createRadialGradient(W / 2, H / 2, W * 0.28, W / 2, H / 2, W * 0.64);
+        vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vig.addColorStop(1, `rgba(4, 6, 12, ${0.46 * strength})`);
+        outCtx.fillStyle = vig;
+        outCtx.fillRect(0, 0, W, H);
+      }
+
+      // =========================================================================
+      // 11. MAIN FRAME RENDER LOOP (24 fps BG/FX · 12 fps Cel · 8 fps Beats)
+      // =========================================================================
+      function renderFrame(t) {
+        const pal = PALETTES[state.paletteKey];
+        const sCtx = sceneBuf.ctx;
+        const eCtx = emissiveBuf.ctx;
+
+        // Stepped cel clocks (STYLE.md §5)
+        const celTime = state.layers.step ? Math.floor(t * 12) / 12 : t;
+        const beatTime = state.layers.step ? Math.floor(t * 8) / 8 : t;
+        const fxTime = state.layers.step ? Math.floor(t * 24) / 24 : t;
+
+        sCtx.clearRect(0, 0, W, H);
+        eCtx.clearRect(0, 0, W, H);
+
+        // Layer 1: Painted Lab Background + Background Emissive
+        if (state.layers.bg) {
+          sCtx.drawImage(bgPlate.canvas, 0, 0);
+          eCtx.drawImage(bgEmissive.canvas, 0, 0);
+        } else {
+          sCtx.fillStyle = '#0d111a';
+          sCtx.fillRect(0, 0, W, H);
+        }
+
+        // Mid-ground Lab Props behind Walter's hands
+        drawLabTable(sCtx, pal);
+        drawRetortStandAndBurner(sCtx, eCtx, pal, 190, 495, fxTime);
+        drawTestTubeRack(sCtx, eCtx, pal, 1088, 502);
+
+        // Layer 2: Walter White (stamps his silhouette onto eCtx first!)
+        drawWalter(sCtx, eCtx, pal, celTime, beatTime);
+
+        // Layer 3: Foreground Chemistry Beakers, Flasks & Blue Crystals on Table
+        drawErlenmeyerFlask(sCtx, eCtx, pal, 336, 560, 1.08, '#2ae8ff', '#0c8db8', fxTime);
+        drawBeaker(sCtx, eCtx, pal, 438, 594, 70, 88, 0.62, '#ffb638', '#b86812', fxTime, true);
+        drawPetriDishWithCrystals(sCtx, eCtx, pal, 640, 610, fxTime);
+        drawBeaker(sCtx, eCtx, pal, 796, 596, 76, 92, 0.58, '#00d8ff', '#0a7ca8', fxTime, false);
+        drawRoundFlask(sCtx, eCtx, pal, 908, 578, 44, '#8b5cf6', '#4c1d95', fxTime);
+        drawAmberReagentBottle(sCtx, pal, 1022, 562);
+        drawLabNotebookAndPipette(sCtx, pal, 526, 616);
+
+        // Chemical Vapor (24 fps smooth wisps)
+        if (state.layers.vapor) {
+          drawVaporWisps(sCtx, fxTime);
+        }
+
+        // Layer 4a: Backlit Emissive Bloom + Halation
+        if (state.layers.bloom) {
+          compositeBacklitBloom(sCtx, emissiveBuf.canvas, pal, state.glowStrength);
+        }
+
+        // Subtitles composited BEFORE the CRT pass so they live on the tape (STYLE.md §4!)
+        if (state.layers.sub) {
+          drawOvaSubtitles(sCtx, state.subtitle);
+        }
+
+        // Layer 4b: Videotape + CRT Playback Pass
+        if (state.layers.crt) {
+          applyVhsCrtPass(stageCtx, sceneBuf.canvas, state.crtStrength, fxTime);
+        } else {
+          stageCtx.clearRect(0, 0, W, H);
+          stageCtx.drawImage(sceneBuf.canvas, 0, 0);
+        }
+      }
+
+      // =========================================================================
+      // 12. ANIMATION TICK & UI WIRING
+      // =========================================================================
+      let lastTs = 0;
+      let rafId = null;
+
+      function tick(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+
+        if (state.playing) {
+          state.time += dt;
+
+          // Periodic 8 fps blink scheduler
+          state.nextBlink -= dt;
+          if (state.nextBlink <= 0) {
+            state.blinkTimer = 0.14;
+            state.nextBlink = 2.6 + Math.random() * 2.8;
+          }
+          if (state.blinkTimer > 0) state.blinkTimer = Math.max(0, state.blinkTimer - dt);
+
+          // Auto glasses glint occasionally in Heisenberg mode
+          if (state.expression === 'heisenberg') {
+            state.glintCooldown -= dt;
+            if (state.glintCooldown <= 0) {
+              state.glintTimer = 0.55;
+              state.glintCooldown = 3.8;
+            }
+          }
+          if (state.glintTimer > 0) state.glintTimer = Math.max(0, state.glintTimer - dt);
+          if (state.glitchTimer > 0) state.glitchTimer = Math.max(0, state.glitchTimer - dt);
+        }
+
+        renderFrame(state.time);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toastMsg');
+        el.textContent = msg;
+        el.style.opacity = '1';
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+      }
+
+      // Wire Palette buttons
+      document.getElementById('paletteButtons').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-palette]');
+        if (!btn) return;
+        state.paletteKey = btn.dataset.palette;
+        document.querySelectorAll('#paletteButtons button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('paletteNameLabel').textContent = PALETTES[state.paletteKey].name;
+        paintLabBackground(PALETTES[state.paletteKey]);
+        renderFrame(state.time);
+      });
+
+      // Wire Expression buttons
+      document.getElementById('exprButtons').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-expr]');
+        if (!btn) return;
+        state.expression = btn.dataset.expr;
+        document.querySelectorAll('#exprButtons button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('exprNameLabel').textContent = btn.textContent;
+        if (state.expression === 'heisenberg') {
+          state.glintTimer = 0.55;
+        }
+        renderFrame(state.time);
+      });
+
+      // Wire Hand Gesture buttons
+      document.getElementById('gestureButtons').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-gesture]');
+        if (!btn) return;
+        state.gestureMode = btn.dataset.gesture;
+        document.querySelectorAll('#gestureButtons button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('gestureNameLabel').textContent = btn.textContent;
+        renderFrame(state.time);
+      });
+
+      // Wire Layer Toggles
+      const toggleMap = [
+        ['toggleBg', 'bg'],
+        ['toggleBloom', 'bloom'],
+        ['toggleCrt', 'crt'],
+        ['toggleSub', 'sub'],
+        ['toggleVapor', 'vapor'],
+        ['toggleStep', 'step']
+      ];
+      toggleMap.forEach(([id, key]) => {
+        const el = document.getElementById(id);
+        el.addEventListener('click', () => {
+          state.layers[key] = !state.layers[key];
+          el.setAttribute('data-on', String(state.layers[key]));
+          renderFrame(state.time);
+        });
+      });
+
+      // Sliders
+      document.getElementById('crtSlider').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        state.crtStrength = v / 100;
+        document.getElementById('crtStrengthVal').textContent = `${v}%`;
+        renderFrame(state.time);
+      });
+
+      document.getElementById('glowSlider').addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        state.glowStrength = v / 100;
+        document.getElementById('glowStrengthVal').textContent = `${v}%`;
+        renderFrame(state.time);
+      });
+
+      // Header Actions
+      document.getElementById('playPauseBtn').addEventListener('click', (e) => {
+        state.playing = !state.playing;
+        e.target.textContent = state.playing ? 'Pause' : 'Play';
+      });
+
+      document.getElementById('glintBtn').addEventListener('click', () => {
+        state.glintTimer = 0.55;
+        renderFrame(state.time);
+      });
+
+      document.getElementById('glitchBtn').addEventListener('click', () => {
+        state.glitchTimer = 0.45;
+        renderFrame(state.time);
+      });
+
+      document.getElementById('exportBtn').addEventListener('click', () => {
+        try {
+          const link = document.createElement('a');
+          link.download = `walter-80s-cel-${state.paletteKey}.png`;
+          link.href = stageCanvas.toDataURL('image/png');
+          link.click();
+          showToast('Saved 1280×720 PNG frame');
+        } catch (err) {
+          showToast('Could not export frame');
+        }
+      });
+
+      // Subtitle input & quick quote chips
+      const subInput = document.getElementById('subtitleInput');
+      subInput.addEventListener('input', () => {
+        state.subtitle = subInput.value;
+        renderFrame(state.time);
+      });
+
+      document.getElementById('cycleQuoteBtn').addEventListener('click', () => {
+        quoteIdx = (quoteIdx + 1) % QUOTES.length;
+        state.subtitle = QUOTES[quoteIdx];
+        subInput.value = state.subtitle;
+        renderFrame(state.time);
+      });
+
+      document.querySelectorAll('.quote-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          state.subtitle = chip.dataset.quote;
+          subInput.value = state.subtitle;
+          renderFrame(state.time);
+        });
+      });
+
+      // Initialize once fonts are ready (per STYLE.md §9)
+      function start() {
+        paintLabBackground(PALETTES[state.paletteKey]);
+        renderFrame(0);
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(start);
+      } else {
+        window.addEventListener('load', start);
+      }
+    })();
+  </script>
+</body>
+</html>
